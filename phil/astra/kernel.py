@@ -59,6 +59,9 @@ def save_edit(layer, W):
         raise ValueError(f"shape {tuple(W.shape)} != {tuple(o.shape)}")
     if not torch.isfinite(W).all():
         raise ValueError("nonfinite")
+    if torch.equal(W, o):  # restoring the original is "no edit", not a scale (midterm kernel allowed this)
+        _edits.pop(layer, None)
+        return
     r = W.reshape(-1)[o.reshape(-1).abs() > 1e-8] / o.reshape(-1)[o.reshape(-1).abs() > 1e-8]
     if float(r.max() - r.min()) < 1e-4:
         raise ValueError("refused: pure scale of a whole tensor")
