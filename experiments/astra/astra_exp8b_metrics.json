@@ -1,0 +1,116 @@
+{
+  "test": {
+    "n": 50,
+    "accuracy": 0.08,
+    "call_rate": 0.0,
+    "pos_mae": 20.01301807252732,
+    "vel_mae": 153.04445518989732,
+    "phys_violation_rate": 0.04,
+    "mean_tokens": 59.3,
+    "spec_error_rate": null,
+    "U_lambda": {
+      "0.0": 0.08,
+      "0.05": 0.08,
+      "0.1": 0.08,
+      "0.25": 0.08
+    },
+    "by_task": {
+      "T1": {
+        "n": 32,
+        "accuracy": 0.0
+      },
+      "T3": {
+        "n": 7,
+        "accuracy": 0.5714285714285714
+      },
+      "T2": {
+        "n": 11,
+        "accuracy": 0.0
+      }
+    },
+    "missing_gold": 0,
+    "gold_path": "/mnt/work/galoaa/phillm/data/test.jsonl",
+    "pred_path": "/mnt/work/galoaa/phillm/preds/astra_exp8_b_test.jsonl",
+    "by_tag": {
+      "id": {
+        "n": 50,
+        "accuracy": 0.08,
+        "call_rate": 0.0,
+        "pos_mae": 20.01301807252732,
+        "vel_mae": 153.04445518989732,
+        "phys_violation_rate": 0.04,
+        "mean_tokens": 59.3,
+        "spec_error_rate": null,
+        "U_lambda": {
+          "0.0": 0.08,
+          "0.05": 0.08,
+          "0.1": 0.08,
+          "0.25": 0.08
+        },
+        "by_task": {
+          "T1": {
+            "n": 32,
+            "accuracy": 0.0
+          },
+          "T3": {
+            "n": 7,
+            "accuracy": 0.5714285714285714
+          },
+          "T2": {
+            "n": 11,
+            "accuracy": 0.0
+          }
+        }
+      }
+    }
+  },
+  "ood_mag": {
+    "n": 50,
+    "accuracy": 0.0,
+    "call_rate": 0.0,
+    "pos_mae": 32.0179542405523,
+    "vel_mae": 789.8185247623234,
+    "phys_violation_rate": 0.06,
+    "mean_tokens": 86.6,
+    "spec_error_rate": null,
+    "U_lambda": {
+      "0.0": 0.0,
+      "0.05": 0.0,
+      "0.1": 0.0,
+      "0.25": 0.0
+    },
+    "by_task": {
+      "T1": {
+        "n": 50,
+        "accuracy": 0.0
+      }
+    },
+    "missing_gold": 0,
+    "gold_path": "/mnt/work/galoaa/phillm/data/ood_mag.jsonl",
+    "pred_path": "/mnt/work/galoaa/phillm/preds/astra_exp8_b_ood_mag.jsonl",
+    "by_tag": {
+      "ood_mag": {
+        "n": 50,
+        "accuracy": 0.0,
+        "call_rate": 0.0,
+        "pos_mae": 32.0179542405523,
+        "vel_mae": 789.8185247623234,
+        "phys_violation_rate": 0.06,
+        "mean_tokens": 86.6,
+        "spec_error_rate": null,
+        "U_lambda": {
+          "0.0": 0.0,
+          "0.05": 0.0,
+          "0.1": 0.0,
+          "0.25": 0.0
+        },
+        "by_task": {
+          "T1": {
+            "n": 50,
+            "accuracy": 0.0
+          }
+        }
+      }
+    }
+  }
+}

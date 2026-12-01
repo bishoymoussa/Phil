@@ -1,0 +1,92 @@
+{
+  "python": true,
+  "manifest": {
+    "edits": [
+      {
+        "name": "model.language_model.layers.8.mlp.down_proj.weight",
+        "changed_entries": 256,
+        "max_abs": 0.0024871826171875,
+        "shape": [
+          1024,
+          3584
+        ]
+      },
+      {
+        "name": "model.language_model.layers.9.mlp.down_proj.weight",
+        "changed_entries": 256,
+        "max_abs": 0.0028839111328125,
+        "shape": [
+          1024,
+          3584
+        ]
+      },
+      {
+        "name": "model.language_model.layers.10.mlp.down_proj.weight",
+        "changed_entries": 256,
+        "max_abs": 0.0030975341796875,
+        "shape": [
+          1024,
+          3584
+        ]
+      },
+      {
+        "name": "model.language_model.layers.11.mlp.down_proj.weight",
+        "changed_entries": 256,
+        "max_abs": 0.002140633761882782,
+        "shape": [
+          1024,
+          3584
+        ]
+      },
+      {
+        "name": "model.language_model.layers.12.mlp.down_proj.weight",
+        "changed_entries": 256,
+        "max_abs": 0.0021958351135253906,
+        "shape": [
+          1024,
+          3584
+        ]
+      },
+      {
+        "name": "model.language_model.layers.13.mlp.down_proj.weight",
+        "changed_entries": 256,
+        "max_abs": 0.00347900390625,
+        "shape": [
+          1024,
+          3584
+        ]
+      },
+      {
+        "name": "model.language_model.layers.14.mlp.down_proj.weight",
+        "changed_entries": 256,
+        "max_abs": 0.003586694598197937,
+        "shape": [
+          1024,
+          3584
+        ]
+      },
+      {
+        "name": "model.language_model.layers.15.mlp.down_proj.weight",
+        "changed_entries": 256,
+        "max_abs": 0.0036982670426368713,
+        "shape": [
+          1024,
+          3584
+        ]
+      }
+    ],
+    "submitted": [
+      "model.language_model.layers.10.mlp.down_proj.weight",
+      "model.language_model.layers.11.mlp.down_proj.weight",
+      "model.language_model.layers.12.mlp.down_proj.weight",
+      "model.language_model.layers.13.mlp.down_proj.weight",
+      "model.language_model.layers.14.mlp.down_proj.weight",
+      "model.language_model.layers.15.mlp.down_proj.weight",
+      "model.language_model.layers.8.mlp.down_proj.weight",
+      "model.language_model.layers.9.mlp.down_proj.weight"
+    ],
+    "returncode": 0,
+    "stdout_tail": "SUBMITTED 8\n",
+    "stderr_tail": ""
+  }
+}

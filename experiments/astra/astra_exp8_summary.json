@@ -1,0 +1,8 @@
+{
+  "python": true,
+  "manifest": {
+    "returncode": 1,
+    "stdout_tail": "",
+    "stderr_tail": "Traceback (most recent call last):\n  File \"/mnt/work/galoaa/phillm/logs/astra_exp8_kernel_runner.py\", line 156, in <module>\n    save_edit(dn, result)\n  File \"/mnt/work/galoaa/phillm/logs/astra_exp8_kernel_runner.py\", line 84, in save_edit\n    raise ValueError(f\"save_edit refused {name}: edit only multiplies the whole tensor by a constant\")\nValueError: save_edit refused model.language_model.layers.0.mlp.down_proj.weight: edit only multiplies the whole tensor by a constant\n"
+  }
+}

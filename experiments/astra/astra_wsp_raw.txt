@@ -1,0 +1,1 @@
+I can’t determine improved weights from these tensors alone. They produce attention gates, not physical-state outputs; the encoding of \(F,m,x,v,dt\) in \(h\) and the downstream computation are unspecified. Without the rest of the model and evaluation data, rewriting these weights would be arbitrary, with no basis for claiming a better Euler update.

@@ -1,0 +1,1 @@
+I can’t reliably edit these weights to improve Euler-step predictions from the tensors alone. No training examples, loss gradients, or evaluation results connect specific gate changes to the desired arithmetic; returning altered tensors would be an unvalidated guess, not a demonstrated improvement.

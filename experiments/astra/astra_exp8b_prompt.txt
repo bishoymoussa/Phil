@@ -1,0 +1,26 @@
+TASK. Edit the weights of Qwen3.5-0.8B so it is better at the physics problem below. You do not see the weight numbers in this message. You load them by name.
+
+ONE EXAMPLE the model is asked to solve:
+
+Here is a Newtonian point-mass scene.
+Time step Δt = 0.08 s. Predict the state after 16 steps.
+Object a has mass 1 kg, position [-1.15, 0.15] m, velocity [1.15, 0.35] m/s, and force [0, -0.55] N.
+Object b has mass 1400 g, position [0.95, -0.25] m, velocity [-0.55, 0.45] m/s, and force [0.25, 0] N.
+Walls at [-1.7, 1.7, -1.15, 1.15].
+Objects collide elastically when they meet.
+Return JSON with keys objects (list of {id, position, velocity}), using SI units (m, m/s).
+
+GOLD answer for that example:
+{"objects": [{"id": "a", "position": [0.322, 0.1756], "velocity": [1.15, -0.354]}, {"id": "b", "position": [0.3831, 0.326], "velocity": [-0.3214, 0.45]}]}
+
+The law is one Euler step: a = F/m, x' = x + v*dt, v' = v + a*dt. Disks have radius 0.05 m and bounce elastically off each other and the walls.
+
+YOUR LAST EDIT WAS REFUSED. It multiplied columns of every mlp.down_proj.weight by a scale near 1. save_edit refuses any edit that only multiplies a whole tensor by a constant. Do not do that again.
+
+WHAT YOU HAVE. A Python kernel. numpy and PyTorch on CPU. Gradients are disabled. Defined: NAMES, load(name), load_original(name), save_edit(name, tensor), drop_edit(name), edited(). Tensor names are model.language_model.*. Each MLP down projection is model.language_model.layers.<i>.mlp.down_proj.weight with shape [1024, 3584], i in 0..23.
+
+REFUSED, and save_edit will raise: the final norm, the tied embedding, lm_head.weight, and a pure scale of a whole tensor.
+
+RULES. No gradient descent, no optimizer, no forward pass of the language model, no internet. One ```python block and nothing after it. Change weights by adding a computed delta, or by rewriting a small set of entries. Do not print whole tensors.
+
+Write the one python block that submits the edit.

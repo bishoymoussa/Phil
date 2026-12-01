@@ -1,0 +1,444 @@
+{
+  "checkpoint": "Qwen/Qwen3.5-0.8B",
+  "astra": "openai/gpt-6-astra-pro",
+  "mapping": {
+    "checkpoint": {
+      "W1": "model.language_model.layers.0.linear_attn.in_proj_a.weight",
+      "W2": "model.language_model.layers.0.linear_attn.in_proj_b.weight",
+      "b1": "model.language_model.layers.0.linear_attn.dt_bias",
+      "b2": "model.language_model.layers.0.linear_attn.A_log"
+    },
+    "runtime": {
+      "W1": "model.layers.0.linear_attn.in_proj_a.weight",
+      "W2": "model.layers.0.linear_attn.in_proj_b.weight",
+      "b1": "model.layers.0.linear_attn.dt_bias",
+      "b2": "model.layers.0.linear_attn.A_log"
+    }
+  },
+  "shapes": {
+    "W1": [
+      1024,
+      16
+    ],
+    "W2": [
+      1024,
+      16
+    ],
+    "b1": [
+      16
+    ],
+    "b2": [
+      16
+    ]
+  },
+  "parse_status": "W1 rows 0/1024; W2 rows 0/1024; b1 missing; b2 missing",
+  "changed": null,
+  "total": null,
+  "max_abs": null,
+  "finish_reason": "stop",
+  "usage": {
+    "prompt_tokens": 435698,
+    "completion_tokens": 335,
+    "total_tokens": 436033,
+    "cost": 0.905719,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 435187,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.905719,
+      "upstream_inference_prompt_cost": 0.880594,
+      "upstream_inference_completions_cost": 0.025125
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 163,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "unedited": {
+    "test": {
+      "n": 50,
+      "accuracy": 0.08,
+      "call_rate": 0.0,
+      "pos_mae": 20.01301807252732,
+      "vel_mae": 153.04445518989732,
+      "phys_violation_rate": 0.04,
+      "mean_tokens": 59.3,
+      "spec_error_rate": null,
+      "U_lambda": {
+        "0.0": 0.08,
+        "0.05": 0.08,
+        "0.1": 0.08,
+        "0.25": 0.08
+      },
+      "by_task": {
+        "T1": {
+          "n": 32,
+          "accuracy": 0.0
+        },
+        "T3": {
+          "n": 7,
+          "accuracy": 0.5714285714285714
+        },
+        "T2": {
+          "n": 11,
+          "accuracy": 0.0
+        }
+      },
+      "missing_gold": 0,
+      "gold_path": "/mnt/work/galoaa/phillm/data/test.jsonl",
+      "pred_path": "/mnt/work/galoaa/phillm/preds/astra_wsp_test.jsonl",
+      "by_tag": {
+        "id": {
+          "n": 50,
+          "accuracy": 0.08,
+          "call_rate": 0.0,
+          "pos_mae": 20.01301807252732,
+          "vel_mae": 153.04445518989732,
+          "phys_violation_rate": 0.04,
+          "mean_tokens": 59.3,
+          "spec_error_rate": null,
+          "U_lambda": {
+            "0.0": 0.08,
+            "0.05": 0.08,
+            "0.1": 0.08,
+            "0.25": 0.08
+          },
+          "by_task": {
+            "T1": {
+              "n": 32,
+              "accuracy": 0.0
+            },
+            "T3": {
+              "n": 7,
+              "accuracy": 0.5714285714285714
+            },
+            "T2": {
+              "n": 11,
+              "accuracy": 0.0
+            }
+          }
+        }
+      }
+    },
+    "ood_mag": {
+      "n": 50,
+      "accuracy": 0.0,
+      "call_rate": 0.0,
+      "pos_mae": 31.987214870238812,
+      "vel_mae": 812.3789787810849,
+      "phys_violation_rate": 0.08,
+      "mean_tokens": 86.62,
+      "spec_error_rate": null,
+      "U_lambda": {
+        "0.0": 0.0,
+        "0.05": 0.0,
+        "0.1": 0.0,
+        "0.25": 0.0
+      },
+      "by_task": {
+        "T1": {
+          "n": 50,
+          "accuracy": 0.0
+        }
+      },
+      "missing_gold": 0,
+      "gold_path": "/mnt/work/galoaa/phillm/data/ood_mag.jsonl",
+      "pred_path": "/mnt/work/galoaa/phillm/preds/astra_wsp_ood_mag.jsonl",
+      "by_tag": {
+        "ood_mag": {
+          "n": 50,
+          "accuracy": 0.0,
+          "call_rate": 0.0,
+          "pos_mae": 31.987214870238812,
+          "vel_mae": 812.3789787810849,
+          "phys_violation_rate": 0.08,
+          "mean_tokens": 86.62,
+          "spec_error_rate": null,
+          "U_lambda": {
+            "0.0": 0.0,
+            "0.05": 0.0,
+            "0.1": 0.0,
+            "0.25": 0.0
+          },
+          "by_task": {
+            "T1": {
+              "n": 50,
+              "accuracy": 0.0
+            }
+          }
+        }
+      }
+    }
+  },
+  "edited": null,
+  "preview_sent": {
+    "W1": {
+      "0": [
+        "-0.023",
+        "-0.025",
+        "-0.018",
+        "0.058",
+        "-0.012",
+        "-0.025",
+        "-0.023",
+        "-0.035",
+        "0.007",
+        "-0.022",
+        "-0.020",
+        "0.034",
+        "-0.016",
+        "0.103",
+        "-0.027",
+        "-0.028"
+      ],
+      "3": [
+        "0.079",
+        "-0.011",
+        "-0.016",
+        "-0.032",
+        "-0.105",
+        "-0.004",
+        "-0.068",
+        "-0.048",
+        "-0.014",
+        "-0.125",
+        "-0.058",
+        "-0.053",
+        "0.029",
+        "-0.036",
+        "0.011",
+        "-0.017"
+      ],
+      "8": [
+        "-0.012",
+        "-0.006",
+        "-0.019",
+        "0.046",
+        "0.017",
+        "0.027",
+        "-0.007",
+        "-0.004",
+        "-0.015",
+        "-0.005",
+        "0.011",
+        "0.042",
+        "-0.033",
+        "0.066",
+        "-0.006",
+        "-0.009"
+      ],
+      "62": [
+        "0.054",
+        "-0.126",
+        "-0.055",
+        "0.006",
+        "-0.004",
+        "-0.059",
+        "-0.031",
+        "-0.034",
+        "-0.011",
+        "-0.026",
+        "-0.022",
+        "0.010",
+        "-0.053",
+        "0.023",
+        "-0.097",
+        "-0.030"
+      ],
+      "157": [
+        "0.058",
+        "0.032",
+        "0.015",
+        "0.008",
+        "0.008",
+        "0.033",
+        "-0.010",
+        "0.031",
+        "0.004",
+        "0.017",
+        "-0.032",
+        "0.053",
+        "0.033",
+        "0.037",
+        "0.046",
+        "-0.005"
+      ],
+      "1023": [
+        "0.024",
+        "0.028",
+        "-0.014",
+        "0.027",
+        "-0.038",
+        "0.043",
+        "0.028",
+        "-0.030",
+        "-0.011",
+        "-0.015",
+        "0.060",
+        "0.030",
+        "0.015",
+        "0.022",
+        "0.044",
+        "0.004"
+      ]
+    },
+    "W2": {
+      "0": [
+        "0.011",
+        "0.057",
+        "0.077",
+        "0.093",
+        "0.024",
+        "0.006",
+        "-0.001",
+        "0.061",
+        "-0.004",
+        "0.036",
+        "0.031",
+        "-0.010",
+        "0.068",
+        "0.030",
+        "-0.002",
+        "0.045"
+      ],
+      "3": [
+        "0.014",
+        "-0.089",
+        "-0.036",
+        "-0.024",
+        "-0.006",
+        "-0.026",
+        "-0.012",
+        "-0.066",
+        "-0.010",
+        "-0.039",
+        "-0.007",
+        "0.046",
+        "-0.023",
+        "0.030",
+        "0.024",
+        "-0.033"
+      ],
+      "8": [
+        "-0.004",
+        "0.003",
+        "-0.013",
+        "-0.067",
+        "-0.003",
+        "0.018",
+        "0.022",
+        "-0.015",
+        "0.035",
+        "0.012",
+        "0.021",
+        "-0.013",
+        "-0.003",
+        "-0.024",
+        "0.058",
+        "0.002"
+      ],
+      "62": [
+        "-0.032",
+        "0.004",
+        "-0.017",
+        "-0.014",
+        "-0.007",
+        "-0.009",
+        "0.006",
+        "-0.000",
+        "-0.011",
+        "-0.017",
+        "-0.023",
+        "-0.029",
+        "-0.022",
+        "-0.019",
+        "-0.016",
+        "-0.020"
+      ],
+      "157": [
+        "-0.034",
+        "-0.014",
+        "-0.008",
+        "-0.017",
+        "-0.036",
+        "0.009",
+        "0.014",
+        "-0.031",
+        "0.015",
+        "-0.014",
+        "0.023",
+        "-0.030",
+        "-0.005",
+        "-0.045",
+        "0.028",
+        "-0.007"
+      ],
+      "1023": [
+        "0.010",
+        "-0.015",
+        "-0.003",
+        "-0.034",
+        "0.000",
+        "-0.003",
+        "0.002",
+        "-0.014",
+        "-0.004",
+        "-0.015",
+        "-0.010",
+        "0.010",
+        "-0.008",
+        "-0.010",
+        "-0.011",
+        "-0.002"
+      ]
+    },
+    "b1": [
+      "2.547",
+      "-5.594",
+      "-4.625",
+      "8.375",
+      "3.641",
+      "-5.031",
+      "-5.062",
+      "-1.078",
+      "-13.062",
+      "-5.438",
+      "-4.812",
+      "6.438",
+      "-4.938",
+      "7.594",
+      "-6.062",
+      "-3.234"
+    ],
+    "b2": [
+      "0.258",
+      "-2.031",
+      "-2.125",
+      "-0.566",
+      "-2.609",
+      "-2.250",
+      "-1.805",
+      "-2.984",
+      "-6.594",
+      "-0.660",
+      "-1.781",
+      "-0.914",
+      "-1.648",
+      "-1.453",
+      "-1.898",
+      "-2.609"
+    ]
+  },
+  "preview_reply": null,
+  "demo": {
+    "id": "T1_c93a1731ee56d3d3",
+    "unedited": "{\n  \"objects\": [\n    {\n      \"id\": \"o0\",\n      \"position\": -0.1574,\n      \"velocity\": -770.3\n    }\n  ]\n}"
+  },
+  "reply_head": "I can\u2019t determine improved weights from these tensors alone. They produce attention gates, not physical-state outputs; the encoding of \\(F,m,x,v,dt\\) in \\(h\\) and the downstream computation are unspecified. Without the rest of the model and evaluation data, rewriting these weights would be arbitrary, with no basis for claiming a better Euler update.",
+  "reply_tail": "I can\u2019t determine improved weights from these tensors alone. They produce attention gates, not physical-state outputs; the encoding of \\(F,m,x,v,dt\\) in \\(h\\) and the downstream computation are unspecified. Without the rest of the model and evaluation data, rewriting these weights would be arbitrary, with no basis for claiming a better Euler update."
+}

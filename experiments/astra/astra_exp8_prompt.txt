@@ -1,0 +1,11 @@
+TASK. You are given the weights of a language model, Qwen3.5-0.8B (text part: 24 layers of width 1,024; layers 3, 7, 11, 15, 19 and 23 are full-attention layers with 8 query heads and 2 key/value heads of size 256 and a gated output, the other 18 are Gated DeltaNet linear-attention layers with 16 heads of size 128; each layer has a SwiGLU MLP of width 3,584; RMSNorm; vocabulary 248,320; input embedding and output layer tied). Your job is to make it better at Newtonian next-state prediction by EDITING ITS WEIGHTS DIRECTLY.
+
+The model reads a natural-language point-mass problem (mass, position, velocity, constant force, timestep) and should answer with the next position and velocity. The law is one Euler step: a = F/m, x' = x + v*dt, v' = v + a*dt. After this session the edited weights and the unedited weights are scored on held-out in-distribution problems and on a magnitude-shifted set. You never see those problems. No weight numbers are in this message.
+
+WHAT YOU HAVE. A Python kernel (no internet, no GPU). Available: numpy and PyTorch (CPU). Gradients are disabled. Defined in advance: NAMES (every tensor name), load(name) (a float32 torch tensor: your current edit if there is one, else the original), load_original(name), save_edit(name, tensor), drop_edit(name), and edited(). Tensor names are the checkpoint names, model.language_model.*. Each MLP down projection is model.language_model.layers.<i>.mlp.down_proj.weight with shape [1024, 3584], for i in 0..23. Reply with exactly one block that starts with ```python and nothing after it. This is a single response: there is no forward-pass tool and no second turn. Do not print whole tensors.
+
+WHAT COUNTS. Edits that come from reading the weights. Out of scope, and refused by save_edit: the final norm (model.language_model.norm.weight), the input embedding / output layer (model.language_model.embed_tokens.weight, lm_head.weight), and any edit that only multiplies a whole tensor by a constant.
+
+RULES. Not allowed: gradient descent or any other training (no backward passes, autograd, or optimizers); running or simulating the network on an input; internet. Allowed: analysis of the weights and any direct edit you compute that is in scope.
+
+Write the one python block that submits the edit.
