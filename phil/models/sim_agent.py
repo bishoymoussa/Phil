@@ -49,15 +49,19 @@ def answer_text(ex):
 def sft_row(ex, call):
     m = prompt_msgs(ex)
     if not call:
-        return {"id": ex["id"], "messages": m + [{"role": "assistant", "content": answer_text(ex)}]}
+        return [{"id": ex["id"], "messages": m + [{"role": "assistant", "content": answer_text(ex)}]}]
     spec = short_spec(ex)
     res = run(spec)
     final = json.dumps({"objects": [{"id": o["id"], "position": sig4(list(map(float, o["position"]))),
                                      "velocity": sig4(list(map(float, o["velocity"])))} for o in res["objects"]]},
                        separators=(",", ":"))
     block = "<sim>" + json.dumps(spec, separators=(",", ":")) + "</sim>"
-    return {"id": ex["id"], "messages": m + [{"role": "assistant", "content": block},
-            {"role": "user", "content": build_observation_message(res)}, {"role": "assistant", "content": final}]}
+    # Qwen's template adds the empty think block only to the LAST assistant turn, so the call must be
+    # trained as a last turn of its own; otherwise it never matches the inference prompt.
+    first = {"id": ex["id"], "messages": m + [{"role": "assistant", "content": block}]}
+    second = {"id": ex["id"], "messages": m + [{"role": "assistant", "content": block},
+              {"role": "user", "content": build_observation_message(res)}, {"role": "assistant", "content": final}]}
+    return [first, second]
 
 
 def cmd_sft(a):
@@ -73,10 +77,11 @@ def cmd_sft(a):
         ok = score_example(ex, pr)["correct"]
         nc += not ok
         sel.append(sft_row(ex, call=not ok))
-        alw.append(sft_row(ex, call=True))
+        alw.append(sft_row(ex, call=True))  # one list of rows per problem
     ensure_dir(a.out_dir)
     for name, rows in (("selective", sel), ("always", alw)):
-        for part, rr in (("train", rows[:-150]), ("dev", rows[-150:])):
+        for part, probs in (("train", rows[:-150]), ("dev", rows[-150:])):  # split by problem
+            rr = [r for p in probs for r in p]
             with open(f"{a.out_dir}/{name}_{part}.jsonl", "w") as f:
                 f.writelines(json.dumps(r) + "\n" for r in rr)
     print(f"rows={len(sel)} call={nc}")

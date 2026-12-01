@@ -20,5 +20,7 @@ def test_short_spec_runs_and_matches_gold():
 
 def test_same_system_prompt_for_both_row_types():
     a, b = sft_row(_ex(), True), sft_row(_ex(), False)
-    assert a["messages"][:2] == b["messages"][:2]
+    assert len(a) == 2 and len(b) == 1
+    assert a[0]["messages"][:2] == b[0]["messages"][:2]
+    assert a[0]["messages"][-1]["content"].startswith("<sim>")  # the call is a last turn
     assert sig4(True) is True
