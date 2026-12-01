@@ -2,7 +2,7 @@
 import argparse, json, os, re, statistics
 from pathlib import Path
 
-ROUNDS = 6
+ROUNDS = 10  # 6 planned + 4 replacements for rounds lost to harness bugs (approved before they ran)
 
 
 def facts(r):
@@ -113,9 +113,19 @@ def ask(a):
     out = Path(a.out)
     base = json.load(open(out / "base.json"))
     t = PROMPT.format(example=P["example"], gold=P["example_gold"], rounds=ROUNDS, base="On the 100 dev problems: " + json.dumps(base))
+    S = {r: json.load(open(out / f"r{r}.json")) for r in range(1, a.round) if (out / f"r{r}.json").exists()}
+    key = lambda r: (S[r]["exact"], S[r]["positions_right"] + S[r]["velocities_right"], -r)
+    best = max(S, key=key) if S else None
+    show = {best, a.round - 1, a.round - 2}  # full code for the best and the two latest rounds; scores for all
+    if a.round > 6:
+        t += ("\nNOTE: rounds 1, 2, 4 and 6 first failed because of bugs in our harness, not your code. They were rerun unchanged and their true "
+              "results are below; four replacement rounds (7-10) were added. type(e).__name__ and set_grad_enabled(False) are allowed.\n")
     for r in range(1, a.round):
-        s = out / f"r{r}.json"
-        t += f"\n\n=== ROUND {r}: YOUR BLOCK ===\n{(out / f'r{r}.py').read_text()}\n=== OUTPUT (tail) ===\n{(out / f'r{r}.kernel.txt').read_text()[-3500:]}\n=== DEV SCORE ===\n{s.read_text() if s.exists() else 'no edit was produced'}"
+        t += f"\n\n=== ROUND {r}" + (" (best on dev so far)" if r == best else "")
+        if r in show:
+            t += f": YOUR BLOCK ===\n{(out / f'r{r}.py').read_text()}"
+        t += f"\n=== OUTPUT (tail) ===\n{(out / f'r{r}.kernel.txt').read_text()[-(3000 if r in show else 600):]}\n=== DEV SCORE ===\n"
+        t += json.dumps(S[r] if r in show else {k: v for k, v in S[r].items() if k != "samples"}) if r in S else "no edit was produced"
     t += f"\n\nThis is round {a.round} of {ROUNDS}. Reply with one ```python block and nothing after it. Printed output (short!) is shown to you next round."
     (out / f"r{a.round}.prompt.txt").write_text(t)
     reply = call(t, a.ledger, "high")
