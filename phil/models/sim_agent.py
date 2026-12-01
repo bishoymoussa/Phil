@@ -92,7 +92,7 @@ def cmd_infer(a):
     for part in a.splits.split(","):
         split, n = part.split(":")
         gold = f"{a.data_dir}/{split}.jsonl"
-        rows = [r for r in read_jsonl(gold) if r["task_type"] == "T1"][: int(n)]
+        rows = [r for r in read_jsonl(gold)[: int(n)] if r["task_type"] == "T1"]  # same problems as the scale eval
         pre = "<sim>" if a.mode == "force" else ""
         base = [render(tok, prompt_msgs(r)) for r in rows]
         g1 = generate(model, tok, [b + pre for b in base], batch=a.batch, first_probs=sim_first)
