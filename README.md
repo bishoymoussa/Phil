@@ -1,15 +1,14 @@
 # PhiLLM (Phil)
 
-**Physics + LLMs**: can language models predict the next physical state, and do their internals encode physics we can probe and teach?
+**Physics + LLMs**: can a language model understand a simple Euler step, either by writing the next state or by carrying it in a hidden state?
 
-This repo implements the course project [proposal](docs/proposal.pdf) with an updated framing inspired by [Weight-Space Programming](https://rikiyat.github.io/blog/weight-space-programming/).
+Midterm talk: [slides/midterm.md](slides/midterm.md). Data is train / validation / test. The reported comparison is Qwen3.5-2B before and after LoRA, then one Astra edit of Qwen3.5-0.8B.
 
-## Hypotheses
+## Question
 
-- **H1 (prediction):** Can an LLM predict the next full state of a Newtonian system from natural language? Tested ID vs OOD (magnitude, horizon, objects, collisions) with base and LoRA models.
-- **H2 (understanding):** Are derived quantities (acceleration, future position, momentum, energy) linearly decodable? Can probe-guided training teach that structure?
-- **RQ3:** When should an agent call a physics simulator vs answer directly?
-- **RQ5:** Can an LLM read which physical law a tiny neural simulator encodes from its weights?
+- **Written answer:** next-token prediction of the next position and velocity, scored on the test set.
+- **Hidden state:** a linear probe for acceleration, next velocity, and momentum.
+- **Astra:** one direct weight edit. Does the test score move?
 
 ## Quick start
 

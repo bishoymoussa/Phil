@@ -1,4 +1,11 @@
-gradio>=5.9.0,<6
+# Pin that avoids Space "No API found" /api_info crash:
+# TypeError: argument of type 'bool' is not iterable
+# (gradio_client json_schema_to_python_type + pydantic 2.11+)
+pydantic==2.10.6
+gradio==5.23.2
+gradio_client==1.8.0
 numpy>=1.24
 matplotlib>=3.8
 Pillow>=10.0
+# Python 3.13+ removed stdlib audioop; Gradio may need this shim
+audioop-lts>=0.2.1; python_version>='3.13'

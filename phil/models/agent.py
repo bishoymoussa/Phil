@@ -328,6 +328,7 @@ def main(argv: list[str] | None = None) -> None:
     i.add_argument("--force-call", action="store_true")
     i.add_argument("--theta", type=float, default=None)
     i.add_argument("--limit", type=int, default=None)
+    i.add_argument("--max-tokens", type=int, default=96)
 
     args = p.parse_args(argv)
     if args.cmd == "oracle":
@@ -355,6 +356,7 @@ def main(argv: list[str] | None = None) -> None:
             adapter_path=args.adapter,
             force_call=args.force_call,
             theta=args.theta,
+            max_tokens=args.max_tokens,
         )
         write_jsonl(args.out, rows)
         print(f"wrote {len(rows)} -> {args.out}")

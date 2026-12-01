@@ -15,16 +15,28 @@ submit() {
   fi
 }
 
-# probing / rq3 / probe-guided / weightspace / larger zeroshot / theta
+# probing / rq3 / probe-guided / selective / weightspace / larger zeroshot / theta
 submit probe_base --export=ALL,TAG=base probe_extract.sbatch || true
 submit probe_lora --export=ALL,TAG=lora,ADAPTER=/scratch/galoaa.b/phillm/checkpoints/qwen35-2b-lora probe_extract.sbatch || true
 submit rq3 rq3_baselines.sbatch || true
 submit pg train_probeguided.sbatch || true
+sel_id=""
+if out=$(sbatch --parsable train_selective.sbatch 2>&1); then
+  echo "$out"
+  sel_id="$out"
+else
+  echo "FAILED: $out"
+fi
 submit ws weightspace.sbatch || true
-submit theta selective_theta.sbatch || true
+# theta sweep after selective adapter exists (else run without dependency)
+if [[ -n "$sel_id" ]]; then
+  submit theta --dependency=afterok:"$sel_id" selective_theta.sbatch || true
+else
+  submit theta selective_theta.sbatch || true
+fi
 
 for m in Qwen/Qwen3.5-0.8B Qwen/Qwen3.5-4B Qwen/Qwen3.5-9B; do
-  submit "zs_$m" --export=ALL,MODEL=$m,SPLIT=test,LIMIT=500 infer_zeroshot.sbatch || true
+  submit "zs_$m" --export=ALL,MODEL=$m,SPLIT=test,LIMIT=50 infer_zeroshot.sbatch || true
 done
 
 # OOD zeroshot for main model

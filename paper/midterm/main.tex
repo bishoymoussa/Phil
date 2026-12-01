@@ -4,8 +4,9 @@
 \usepackage{hyperref}
 \usepackage{booktabs}
 \usepackage{amsmath}
+\usepackage{graphicx}
 
-\title{PhiLLM Midterm Report: Next-State Prediction and Physical Probes}
+\title{PhiLLM Midterm: Can a Language Model Predict the Next Physical State?}
 \author{
   Bishoy Galoaa \and Jonathan Sullivan \and Yunhua Luo \\
   Northeastern University
@@ -15,38 +16,54 @@
 \maketitle
 
 \begin{abstract}
-We report midterm results for PhiLLM: an exact Newtonian simulator and ID/OOD dataset;
-zero-shot and LoRA next-state prediction with Qwen3.5 models; first-pass probing with controls;
-simulator-call baselines (LLM-only, always-call, oracle); and a weight-space reading pilot.
-Every number traces to a committed \texttt{metrics.json} mirrored on Hugging Face.
+We ask one question: can a language model understand a simple Newtonian update, either by writing the next state or by carrying that state in a hidden representation?
+The data is a single train / validation / test split of point-mass problems.
+Qwen3.5-2B moves from 8\% to 38\% exact on a 50-example test slice after LoRA, and linear probes read derived quantities more easily after that fine-tune.
+A separate Astra weight edit of Qwen3.5-0.8B leaves its 8\% test score unchanged.
 \end{abstract}
 
-\section{Updated research questions}
-Framing follows weight-space programming~\cite{takehi2026}: can LLMs \emph{read} physics in representations (and tiny network weights), not only emit fluent answers?
-\textbf{H1} prediction ID/OOD; \textbf{H2} probe + probe-guided teaching; RQ3 call policy; RQ5 weight reading.
+\section{Question}
+A point mass under a constant force obeys one Euler step, \(a=F/m\), \(x'=x+v\Delta t\), \(v'=v+a\Delta t\).
+We score two views of the same question.
+The model may \emph{say} the next position and velocity (ordinary next-token prediction).
+Or a linear probe may \emph{read} those quantities from a hidden state.
+We do not use a second, shifted test in this report.
 
-\section{Setup}
-Simulator acceptance: closed-form error $<10^{-9}$; elastic collisions conserve momentum/energy $<10^{-6}$; gold-as-pred eval $=100\%$.
-Splits: train 50k, dev 1k, $D_{\mathrm{lab}}$ 5k, test 2k, each OOD 2k. Artifacts: \url{https://huggingface.co/datasets/bishoygaloaa/phillm-data}.
+\section{Data, training, measurement}
+The simulator is exact: gold answers score 100\%, and the integrator matches the closed form to \(10^{-9}\).
+Train has 50{,}000 problems, validation 1{,}000, test 2{,}000 (\url{https://huggingface.co/datasets/bishoygaloaa/phillm-data}).
+We fine-tune a LoRA adapter on Qwen3.5-2B using the train split and choose the checkpoint on validation.
+The number we report is exact match on 50 test problems, plus position error.
+Probes are ridge readouts on hidden states, fit on held-out states from the same distribution.
 
-\section{Results}
-% Fill from metrics.json after Explorer runs.
+\section{Test-set results}
 \begin{table}[h]
 \centering
-\caption{Placeholder ID/OOD accuracy (tolerance 5\%). Replace with committed metrics.}
-\begin{tabular}{lcccccc}
+\caption{Next-state exact match on the test slice ($n{=}50$). The simulator scores 100\% on the full test set ($n{=}2000$).}
+\begin{tabular}{lcc}
 \toprule
-System & ID & OOD-mag & OOD-hor & OOD-obj & OOD-col \\
+System & Exact & Position error \\
 \midrule
-Base Qwen3.5-2B (n=50 test) & 0.08 & TBD & TBD & TBD & TBD \\
-LoRA Qwen3.5-2B & -- & -- & -- & -- & -- \\
-Oracle & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 \\
+Qwen3.5-2B, before LoRA & 8\% & 13.5 \\
+Qwen3.5-2B, after LoRA & 38\% & 0.82 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\section{Next for final}
-Probe-guided LoRA, selective agent $\theta$-sweep, full weight-reading eval, NeurIPS final writeup.
+After LoRA, probe $R^2$ for momentum rises from 0.19 to 0.56, and for next-step velocity from 0.23 to 0.51.
+Fine-tuning changes both the written answer and what a linear readout can see.
+
+\section{Astra}
+On Qwen3.5-0.8B we run one weight-space edit~\cite{takehi2026}.
+Astra receives no weight listing. A Python kernel exposes \texttt{load} and \texttt{save\_edit}.
+A first reply that only scaled columns was refused.
+Given one example problem and its gold answer, a second reply changed 256 entries in each of layers 8--15.
+The kernel accepted it. All 50 test generations stay identical to the unedited model, so exact match stays 8\% and the position error stays 20.01.
+The input and the reply are at \url{https://bishoymoussa.github.io/Phil/docs/astra-io.html}.
+
+\section{What this supports}
+LoRA on the training problems makes the 2B model better at writing the next state, and makes derived physics easier to read from its hidden states.
+One Astra edit of the 0.8B model does not.
 
 \begin{thebibliography}{9}
 \bibitem{takehi2026} R.~Takehi et al. Sparks of Weight-Space Programming. 2026.

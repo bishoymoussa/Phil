@@ -1,7 +1,7 @@
 \documentclass{article}
 \usepackage[final]{neurips_2024}
 \usepackage[utf8]{inputenc}
-\usepackage{hyperref,booktabs,amsmath}
+\usepackage{hyperref,booktabs,amsmath,graphicx}
 
 \title{PhiLLM: Predicting and Probing Physical World Models in LLMs}
 \author{Bishoy Galoaa \and Jonathan Sullivan \and Yunhua Luo \\ Northeastern University}
@@ -19,6 +19,17 @@ Code and artifacts: \url{https://github.com/bishoymoussa/Phil}.
 
 \section{Method}
 Simulator, tasks T1--T3, LoRA / probe-guided SFT, Hewitt--Liang controls, call policy, weight reading.
+See Figure~\ref{fig:method}.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{../figures/method.pdf}
+  \caption{Method overview. ID/OOD next-state tasks from a Newtonian simulator feed a base LLM.
+  \textbf{H1}: LoRA SFT for behavioral next-state prediction.
+  \textbf{H2}: ridge probes on hidden states for stated vs.\ derived physics quantities (with controls).
+  Optional probe-guided LoRA and selective \texttt{<sim>} calling (RQ3).}
+  \label{fig:method}
+\end{figure}
 
 \section{Experiments}
 Tables from \texttt{bishoygaloaa/phillm-results}.

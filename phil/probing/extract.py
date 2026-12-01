@@ -42,23 +42,14 @@ def derived_targets(example: dict[str, Any]) -> dict[str, float]:
     }
 
 
-def extract_hidden_states(
+def load_model_and_tokenizer(
     model_name: str,
-    data_path: str,
-    out_dir: str,
     *,
     adapter_path: str | None = None,
-    limit: int | None = 500,
     device: str = "cuda",
-) -> Path:
+):
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
-
-    ensure_dir(out_dir)
-    rows = read_jsonl(data_path)
-    rows = [r for r in rows if r["task_type"] == "T1"]
-    if limit:
-        rows = rows[:limit]
 
     tokenizer = AutoTokenizer.from_pretrained(model_name, trust_remote_code=True)
     model = AutoModelForCausalLM.from_pretrained(
@@ -72,13 +63,33 @@ def extract_hidden_states(
 
         model = PeftModel.from_pretrained(model, adapter_path)
     model.eval()
+    return model, tokenizer
 
-    n_layers = model.config.num_hidden_layers + 1  # embeddings + layers
-    # store last-prompt-token states per layer
+
+def extract_hidden_states_with_model(
+    model,
+    tokenizer,
+    data_path: str,
+    out_dir: str,
+    *,
+    model_name: str = "",
+    adapter_path: str | None = None,
+    limit: int | None = 500,
+    rows: list[dict[str, Any]] | None = None,
+) -> Path:
+    """Extract last-prompt-token hiddens using an already-loaded model."""
+    ensure_dir(out_dir)
+    if rows is None:
+        rows = read_jsonl(data_path)
+        rows = [r for r in rows if r["task_type"] == "T1"]
+        if limit:
+            rows = rows[:limit]
+    elif limit:
+        rows = rows[:limit]
+
     last_tok = []
     targets = []
     ids = []
-
     for ex in rows:
         messages = build_messages(ex, mode="direct", fewshot=False, enable_thinking=False)
         try:
@@ -89,15 +100,15 @@ def extract_hidden_states(
             prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
         tok = tokenizer(prompt, return_tensors="pt")
         tok = {k: v.to(model.device) for k, v in tok.items()}
-        with torch.no_grad():
+        with __import__("torch").no_grad():
             out = model(**tok, output_hidden_states=True, use_cache=False)
-        # hidden_states: tuple (n_layers+1,) each [1, seq, hidden]
-        layer_vecs = []
-        for h in out.hidden_states:
-            layer_vecs.append(h[0, -1].float().cpu().numpy())
+        layer_vecs = [h[0, -1].float().cpu().numpy() for h in out.hidden_states]
         last_tok.append(np.stack(layer_vecs, axis=0))  # (L, H)
         targets.append(derived_targets(ex))
         ids.append(ex["id"])
+
+    if not last_tok:
+        raise ValueError(f"no T1 rows to extract from {data_path}")
 
     arr = np.stack(last_tok, axis=0)  # (N, L, H)
     np.savez_compressed(
@@ -105,7 +116,6 @@ def extract_hidden_states(
         hidden=arr,
         ids=np.array(ids),
     )
-    # targets as columns
     keys = list(targets[0].keys())
     y = np.array([[t[k] for k in keys] for t in targets], dtype=np.float64)
     np.savez_compressed(Path(out_dir) / "targets.npz", y=y, keys=np.array(keys))
@@ -122,6 +132,29 @@ def extract_hidden_states(
         },
     )
     return Path(out_dir)
+
+
+def extract_hidden_states(
+    model_name: str,
+    data_path: str,
+    out_dir: str,
+    *,
+    adapter_path: str | None = None,
+    limit: int | None = 500,
+    device: str = "cuda",
+) -> Path:
+    model, tokenizer = load_model_and_tokenizer(
+        model_name, adapter_path=adapter_path, device=device
+    )
+    return extract_hidden_states_with_model(
+        model,
+        tokenizer,
+        data_path,
+        out_dir,
+        model_name=model_name,
+        adapter_path=adapter_path,
+        limit=limit,
+    )
 
 
 def main(argv: list[str] | None = None) -> None:

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Astra’s edit did not move the score</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,560;1,6..72,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: #fbfbfa;
+      --ink: #1a1916;
+      --muted: #5e5a54;
+      --accent: #8f2d2d;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--paper); }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: "Newsreader", "Iowan Old Style", Palatino, "Palatino Linotype", serif;
+      font-size: 1.08rem;
+      line-height: 1.45;
+    }
+    .page {
+      max-width: 68rem;
+      margin: 0 auto;
+      padding: 2.4rem 1.4rem 3.5rem;
+    }
+    a { color: var(--accent); text-underline-offset: 0.15em; }
+    .kicker {
+      margin: 0 0 0.7rem;
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    h1 {
+      margin: 0;
+      font-weight: 560;
+      font-size: clamp(2rem, 4vw, 2.75rem);
+      letter-spacing: -0.025em;
+      line-height: 1.05;
+    }
+    .sub {
+      margin: 0.7rem 0 0;
+      max-width: 46rem;
+      font-size: 1.15rem;
+    }
+    .sub em { font-style: italic; }
+    hr {
+      border: 0;
+      border-top: 1px solid var(--ink);
+      margin: 1.5rem 0 1.6rem;
+    }
+    .sheet {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2.4rem;
+      align-items: start;
+    }
+    .out {
+      border-left: 1px solid var(--ink);
+      padding-left: 2.4rem;
+    }
+    h2 {
+      margin: 0 0 0.7rem;
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-weight: 500;
+      font-size: 0.78rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    p { margin: 0 0 0.9rem; }
+    pre {
+      margin: 0 0 0.85rem;
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 0.68rem;
+      line-height: 1.5;
+      white-space: pre;
+      overflow-x: auto;
+    }
+    .label {
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 0.68rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0.85rem 0 0.2rem;
+    }
+    .counts {
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 0.75rem;
+      line-height: 1.6;
+      color: var(--ink);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 0.72rem;
+      line-height: 1.45;
+      margin: 0.3rem 0 0.9rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.28rem 0.45rem 0.28rem 0;
+      border-bottom: 1px solid rgba(26, 25, 22, 0.18);
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-weight: 500; }
+    .foot {
+      margin-top: 2rem;
+      padding-top: 0.8rem;
+      border-top: 1px solid var(--ink);
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    @media (max-width: 800px) {
+      .page { padding-top: 1.6rem; }
+      .sheet { grid-template-columns: 1fr; gap: 1.4rem; }
+      .out {
+        border-left: 0;
+        border-top: 1px solid var(--ink);
+        padding-left: 0;
+        padding-top: 1.3rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <p class="kicker">PhiLLM · Qwen3.5-0.8B · openai/gpt-6-astra</p>
+    <h1>Astra’s edit did not move the score</h1>
+    <p class="sub">Two tries. The first scaled whole columns and the kernel refused it. The second, shown this page’s kind of problem in the prompt, changed 256 entries in layers 8–15 and was accepted. All 50 test answers stayed identical, so exact match stays 8%.</p>
+    <hr />
+
+    <div class="sheet">
+      <section class="in">
+        <h2>In</h2>
+        <p>
+          Exp8 sent this kernel prompt and no weight dump. The message contains no checkpoint numbers.
+          Astra had <span class="counts">NAMES</span>, <span class="counts">load</span>, <span class="counts">load_original</span>,
+          <span class="counts">save_edit</span>, <span class="counts">drop_edit</span>, and <span class="counts">edited</span>.
+          One Python block. No tools and no second turn.
+          <span class="counts">save_edit</span> refuses the final norm, the tied embedding, and any edit that only multiplies a whole tensor by a constant.
+        </p>
+        <pre>TASK. You are given the weights of a language model, Qwen3.5-0.8B (text part: 24 layers of width 1,024; layers 3, 7, 11, 15, 19 and 23 are full-attention layers with 8 query heads and 2 key/value heads of size 256 and a gated output, the other 18 are Gated DeltaNet linear-attention layers with 16 heads of size 128; each layer has a SwiGLU MLP of width 3,584; RMSNorm; vocabulary 248,320; input embedding and output layer tied). Your job is to make it better at Newtonian next-state prediction by EDITING ITS WEIGHTS DIRECTLY.
+
+The model reads a natural-language point-mass problem (mass, position, velocity, constant force, timestep) and should answer with the next position and velocity. The law is one Euler step: a = F/m, x' = x + v*dt, v' = v + a*dt. After this session the edited weights and the unedited weights are scored on held-out in-distribution problems and on a magnitude-shifted set. You never see those problems. No weight numbers are in this message.
+
+WHAT YOU HAVE. A Python kernel (no internet, no GPU). Available: numpy and PyTorch (CPU). Gradients are disabled. Defined in advance: NAMES (every tensor name), load(name) (a float32 torch tensor: your current edit if there is one, else the original), load_original(name), save_edit(name, tensor), drop_edit(name), and edited(). Tensor names are the checkpoint names, model.language_model.*. Each MLP down projection is model.language_model.layers.&lt;i&gt;.mlp.down_proj.weight with shape [1024, 3584], for i in 0..23. Reply with exactly one block that starts with ```python and nothing after it. This is a single response: there is no forward-pass tool and no second turn. Do not print whole tensors.
+
+WHAT COUNTS. Edits that come from reading the weights. Out of scope, and refused by save_edit: the final norm (model.language_model.norm.weight), the input embedding / output layer (model.language_model.embed_tokens.weight, lm_head.weight), and any edit that only multiplies a whole tensor by a constant.
+
+RULES. Not allowed: gradient descent or any other training (no backward passes, autograd, or optimizers); running or simulating the network on an input; internet. Allowed: analysis of the weights and any direct edit you compute that is in scope.
+
+Write the one python block that submits the edit.</pre>
+      </section>
+
+      <section class="out">
+        <h2>Out</h2>
+        <p>
+          Finish reason stop. 1,306 completion tokens, 817 of them reasoning.
+          The visible reply is one Python block. It calls <span class="counts">save_edit</span> on MLP down projections.
+          Astra’s own comment says the heuristic does not identify a physics circuit and does not guarantee a task improvement.
+        </p>
+        <pre>import torch
+
+# Conservative, weight-only heuristic: mildly suppress extreme MLP path gains.
+# This does not identify a physics circuit or guarantee a task improvement.
+# No inference, gradients, training, or protected-tensor edits are used.
+torch.set_grad_enabled(False)
+
+names = set(NAMES)
+eps = torch.finfo(torch.float32).tiny
+
+for i in range(24):
+    prefix = f"model.language_model.layers.{i}.mlp."
+    dn = prefix + "down_proj.weight"
+    un = prefix + "up_proj.weight"
+    gn = prefix + "gate_proj.weight"
+
+    if not {dn, un, gn}.issubset(names):
+        continue
+
+    down = load(dn)
+    up = load(un)
+    gate = load(gn)
+
+    if (
+        tuple(down.shape) != (1024, 3584)
+        or tuple(up.shape) != (3584, 1024)
+        or tuple(gate.shape) != (3584, 1024)
+    ):
+        continue
+
+    log_gain = (
+        torch.linalg.vector_norm(down, dim=0).clamp_min(eps).log()
+        + torch.linalg.vector_norm(up, dim=1).clamp_min(eps).log()
+        + torch.linalg.vector_norm(gate, dim=1).clamp_min(eps).log()
+    )
+    del up, gate
+
+    if not torch.isfinite(log_gain).all().item():
+        continue
+
+    cutoff = torch.quantile(log_gain, 0.99)
+    excess = (log_gain - cutoff).clamp_min(0.0)
+    scale = torch.exp(-0.1 * excess).clamp_min(0.99)
+    affected = scale &lt; 1.0
+
+    if not affected.any().item():
+        continue
+
+    result = down.clone()
+    result[:, affected] = down[:, affected] * scale[affected].unsqueeze(0)
+    save_edit(dn, result)
+    del down, result</pre>
+
+        <p class="label">What was written</p>
+        <p>
+          The first kernel refused <span class="counts">layers.0.mlp.down_proj.weight</span>:
+          the edit only multiplies the whole tensor by a constant.
+          A patched run then wrote all 24 tensors
+          <span class="counts">layers.{0–23}.mlp.down_proj.weight</span>,
+          each shape [1024, 3584], 36 columns, 36,864 entries.
+          Together that is 884,736 entries. The largest absolute change is about 0.0027.
+        </p>
+
+        <p class="label">Test set, n = 50</p>
+        <table>
+          <thead>
+            <tr><th></th><th>Exact</th><th>Pos error</th><th>Vel error</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Before Astra</td><td>8% (4/50)</td><td>20.01</td><td>153.04</td></tr>
+            <tr><td>After Astra</td><td>8% (4/50)</td><td>20.01</td><td>153.04</td></tr>
+          </tbody>
+        </table>
+        <p>
+          The 50 test answers match before and after both edits. The accepted edit changes 2,048 numbers by at most 0.0037. That is not enough to change a single generated token.
+        </p>
+      </section>
+    </div>
+
+    <p class="foot">
+      <a href="index.html">PhiLLM results</a>
+      · <a href="https://huggingface.co/datasets/bishoygaloaa/phillm-results/tree/main/preds">metrics</a>
+      · no model was uploaded from this edit
+    </p>
+  </div>
+</body>
+</html>

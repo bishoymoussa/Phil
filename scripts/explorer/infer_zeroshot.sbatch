@@ -33,6 +33,7 @@ python -m phil.models.infer_vllm \
   --out "$OUT" \
   --backend "$BACKEND" \
   --no-fewshot \
+  --max-tokens "${MAX_TOKENS:-96}" \
   "${EXTRA[@]}"
 
 python -m phil.eval.eval --gold "$DATA" --pred "$OUT" --out "${OUT%.jsonl}.metrics.json"

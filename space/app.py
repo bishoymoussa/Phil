@@ -27,6 +27,32 @@ import matplotlib.pyplot as plt
 import numpy as np
 from PIL import Image
 
+# Work around gradio_client bug: boolean `additionalProperties` in Image schemas makes
+# get_api_info() raise TypeError ("argument of type 'bool' is not iterable"), so the
+# frontend shows "Error: No API found" even though /config and queued calls work.
+try:
+    import gradio_client.utils as _gcu
+
+    _orig_get_type = _gcu.get_type
+
+    def _safe_get_type(schema):  # type: ignore[no-untyped-def]
+        if not isinstance(schema, dict):
+            return "Any"
+        return _orig_get_type(schema)
+
+    _gcu.get_type = _safe_get_type
+
+    _orig_jstpt = _gcu._json_schema_to_python_type
+
+    def _safe_jstpt(schema, defs=None):  # type: ignore[no-untyped-def]
+        if isinstance(schema, bool):
+            return "Any"
+        return _orig_jstpt(schema, defs)
+
+    _gcu._json_schema_to_python_type = _safe_jstpt
+except Exception:
+    pass
+
 SPACE_ROOT = Path(__file__).resolve().parent
 if str(SPACE_ROOT) not in sys.path:
     sys.path.insert(0, str(SPACE_ROOT))
@@ -51,27 +77,37 @@ EXAMPLES_DIR = SPACE_ROOT / "examples"
 RESULTS_MD = """
 # PhiLLM — Physics + LLMs
 
-**Takeaway:** Zero-shot **Qwen3.5-2B** mostly **cannot** predict Newtonian next states
-(**8% ID** vs **100% oracle**, **0%** on four OOD axes). **LoRA SFT lifts ID to ~38%**
-(n=50) while OOD eval is finishing — early evidence of ID interpolation, not a full world model.
+**Takeaway:** Best language-model ID is **4B LoRA 42%** (OOD **0%**), then **2B LoRA 38%**. Larger LoRA underperforms (**9B 24%**, **27B 20%**).
+Zeroshot peaks at **9B 10%** (2B 8% · 27B 3.3% · 4B 0%). OOD exact stays **0%** for the LLMs.
+**FREIA** is a separate weight-encoded Newtonian law module (closed-form tensors, Qwen unchanged): **100%** exact on ID T1 (32/32) and **100%** ood_mag (n=50). Mixed-slice ID is **64%** because T2/T3 are unanswered. Shuffled tensors score **0%** on both. Oracle-style upper bound — it does not replace 4B LoRA **42% / 0%**.
+**Astra kernel edit** (`gpt-6-astra`, no weight dump) scaled 36 columns on each of 24 MLP down projections of Qwen3.5-0.8B. ID stayed **8%** (4/50, MAE **20.01/153.04**) and ood_mag stayed **0/50** (MAE **32.02/789.82** versus unedited **31.99/812.38**). This is not an improved physics model. 4B LoRA remains **42% / 0%**.
 
-| System | ID acc | Pos MAE | Status |
-|--------|--------|---------|--------|
-| Oracle | **100%** | 0.00 | final · n=2000 |
-| Zero-shot 2B | **8%** | 13.50 | partial · n=50 |
-| LoRA SFT | **~38%** | ~0.72 | partial · n=50 |
+| Model | Method | ID | OOD | n | Notes |
+|-------|--------|----|-----|---|-------|
+| — | Oracle | **100%** | 100% | 2000 | ceiling |
+| 0.8B | ZS | 6.7% | — | 30 | Journey |
+| 2B | ZS | **8%** | **0%** | 50 | 4 OOD axes |
+| 2B | LoRA | **38%** | **0%** | 50 | strong baseline |
+| 2B | Probe-guided | **22%** | **0%** | 50 | < LoRA |
+| 2B | Selective θ | **16%** | — | 50 | call≈0 |
+| 4B | ZS | 0% | 0% | 30 | |
+| 4B | LoRA | **42%** | **0%** | 50 | **best LLM ID** |
+| — | FREIA law module | **100% T1** (slice 64%) | **100% mag** | 50 | not Qwen · shuffle 0% · does not replace 4B LoRA |
+| 0.8B down_proj | Astra kernel edit | **8%** | **0%** | 50 | same as unedited ID (4/50, vel MAE 153.04) · ood_mag 0/50, MAE 32.02/789.82 vs 31.99/812.38 · 24×36 columns, 884,736 entries, max abs 0.0027 · not an improved physics model · not 4B LoRA 42%/0% |
+| 9B | ZS | **10%** | 0% mag | 50 | best ZS |
+| 9B | LoRA | **24%** | 0% mag | 50 | < 2B LoRA |
+| 27B | ZS | 3.3% | — | 30 | H200 |
+| 27B | LoRA | **20%** | **0%** mag | 30 | MAE 8.13 · HF pushed |
 
-| OOD axis (zero-shot) | Acc | Pos MAE |
-|----------------------|-----|---------|
-| `ood_mag` | **0%** | 64.7 |
-| `ood_hor` | **0%** | 38.4 |
-| `ood_obj` | **0%** | 31.8 |
-| `ood_col` | **0%** | 29.8 |
-
-[Paper site](https://bishoymoussa.github.io/Phil/) ·
-[GitHub](https://github.com/bishoymoussa/Phil) ·
-[LoRA model](https://huggingface.co/bishoygaloaa/phillm-qwen3.5-2b-lora) ·
+[Site](https://bishoymoussa.github.io/Phil/) ·
+[2B LoRA](https://huggingface.co/bishoygaloaa/phillm-qwen3.5-2b-lora) ·
+[4B](https://huggingface.co/bishoygaloaa/phillm-qwen3.5-4b-lora) ·
+[9B](https://huggingface.co/bishoygaloaa/phillm-qwen3.5-9b-lora) ·
+[27B](https://huggingface.co/bishoygaloaa/phillm-qwen3.5-27b-lora) ·
+[FREIA](https://huggingface.co/bishoygaloaa/phillm-freia) ·
+[Astra metrics](https://huggingface.co/datasets/bishoygaloaa/phillm-results/tree/main/preds) ·
 [Metrics](https://huggingface.co/datasets/bishoygaloaa/phillm-results)
+
 """
 
 
@@ -282,7 +318,7 @@ def build() -> gr.Blocks:
                     inp = gr.Textbox(value=examples[0][1], lines=14, label="JSON")
                 btn = gr.Button("Run simulation", variant="primary")
                 status = gr.Textbox(label="Status", interactive=False)
-            with gr.Column(scale=1.2):
+            with gr.Column(scale=2):
                 anim = gr.Image(label="Trajectory animation", type="filepath")
                 with gr.Row():
                     play_btn = gr.Button("Play / replay", variant="primary")
@@ -311,5 +347,9 @@ def build() -> gr.Blocks:
     return demo
 
 
+# Hugging Face Spaces looks for a module-level `demo` (otherwise UI shows "No API found").
+demo = build()
+demo.queue()
+
 if __name__ == "__main__":
-    build().launch()
+    demo.launch()

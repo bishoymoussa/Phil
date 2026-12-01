@@ -37,5 +37,7 @@ python -m phil.models.agent infer --model "$MODEL" --adapter "$ADAPTER" --data "
 python -m phil.eval.eval --gold "$DATA/test.jsonl" --pred "$PRED/always_call_test.jsonl" --out "$PRED/always_call_test.metrics.json"
 
 # Labels on dlab from LoRA errors
-python -m phil.models.infer_vllm --model "$MODEL" --adapter "$ADAPTER" --data "$DATA/dlab.jsonl" --out "$PRED/lora_dlab.jsonl" --backend hf --no-fewshot
+python -m phil.models.infer_vllm --model "$MODEL" --adapter "$ADAPTER" --data "$DATA/dlab.jsonl" --out "$PRED/lora_dlab.jsonl" --backend hf --no-fewshot --limit "${DLAB_LIMIT:-200}" --max-tokens 96
 python -m phil.models.agent label-calls --gold "$DATA/dlab.jsonl" --pred "$PRED/lora_dlab.jsonl" --out "$DATA/labels_dlab.jsonl"
+python -m phil.models.agent selective-sft --gold "$DATA/dlab.jsonl" --labels "$DATA/labels_dlab.jsonl" --out "$DATA/selective_sft_dlab.jsonl"
+echo "RQ3 labels+selective-sft ready; train via train_selective.sbatch"

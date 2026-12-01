@@ -24,7 +24,14 @@ def _messages_to_text(tokenizer, messages: list[dict[str, str]]) -> str:
             return "\n".join(parts)
 
 
-def build_text_dataset(path: str, tokenizer, limit: int | None = None):
+def build_text_dataset(
+    path: str,
+    tokenizer,
+    limit: int | None = None,
+    *,
+    from_messages: bool = False,
+):
+    """Build text SFT dataset from gold examples or preformatted messages JSONL."""
     from datasets import Dataset
 
     rows = read_jsonl(path)
@@ -32,8 +39,11 @@ def build_text_dataset(path: str, tokenizer, limit: int | None = None):
         rows = rows[:limit]
     texts = []
     for r in rows:
-        fmt = format_sft_example(r)
-        texts.append(_messages_to_text(tokenizer, fmt["messages"]))
+        if from_messages or "messages" in r:
+            msgs = r["messages"]
+        else:
+            msgs = format_sft_example(r)["messages"]
+        texts.append(_messages_to_text(tokenizer, msgs))
     return Dataset.from_dict({"text": texts})
 
 
@@ -53,9 +63,11 @@ def train(
     seed: int = 42,
     limit_train: int | None = None,
     limit_dev: int | None = None,
+    from_messages: bool = False,
+    init_adapter: str | None = None,
 ) -> Path:
     import torch
-    from peft import LoraConfig, TaskType
+    from peft import LoraConfig, PeftModel, TaskType
     from transformers import AutoModelForCausalLM, AutoTokenizer, TrainingArguments
     from trl import SFTTrainer
 
@@ -83,8 +95,17 @@ def train(
         target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
     )
 
-    train_ds = build_text_dataset(train_path, tokenizer, limit=limit_train)
-    eval_ds = build_text_dataset(dev_path, tokenizer, limit=limit_dev)
+    train_ds = build_text_dataset(
+        train_path, tokenizer, limit=limit_train, from_messages=from_messages
+    )
+    eval_ds = build_text_dataset(
+        dev_path, tokenizer, limit=limit_dev, from_messages=from_messages
+    )
+
+    # Continue from an existing LoRA (e.g. selective on top of SFT) when requested.
+    if init_adapter:
+        model = PeftModel.from_pretrained(model, init_adapter, is_trainable=True)
+        peft_config = None
 
     use_bf16 = dtype == torch.bfloat16
     from trl import SFTConfig
@@ -114,13 +135,14 @@ def train(
         dataset_text_field="text",
         packing=False,
     )
-    trainer_kwargs = dict(
+    trainer_kwargs: dict[str, Any] = dict(
         model=model,
         args=args,
         train_dataset=train_ds,
         eval_dataset=eval_ds,
-        peft_config=peft_config,
     )
+    if peft_config is not None:
+        trainer_kwargs["peft_config"] = peft_config
     # processing_class (new) vs tokenizer (old)
     try:
         trainer = SFTTrainer(**trainer_kwargs, processing_class=tokenizer)
@@ -161,6 +183,22 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--limit-train", type=int, default=None)
     p.add_argument("--limit-dev", type=int, default=None)
+    p.add_argument(
+        "--from-messages",
+        action="store_true",
+        help="Train JSONL already has chat 'messages' (selective / agent SFT).",
+    )
+    p.add_argument(
+        "--init-adapter",
+        default=None,
+        help="Optional existing PEFT adapter to continue training from.",
+    )
+    p.add_argument(
+        "--max-seq-len",
+        type=int,
+        default=1024,
+        help="SFT max sequence length (lower for large models on 32GB GPUs).",
+    )
     args = p.parse_args(argv)
     out = train(
         args.model,
@@ -175,6 +213,9 @@ def main(argv: list[str] | None = None) -> None:
         seed=args.seed,
         limit_train=args.limit_train,
         limit_dev=args.limit_dev,
+        from_messages=args.from_messages,
+        init_adapter=args.init_adapter,
+        max_seq_len=args.max_seq_len,
     )
     print(f"saved LoRA adapter to {out}")
 
