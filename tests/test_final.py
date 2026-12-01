@@ -24,3 +24,17 @@ def test_same_system_prompt_for_both_row_types():
     assert a[0]["messages"][:2] == b[0]["messages"][:2]
     assert a[0]["messages"][-1]["content"].startswith("<sim>")  # the call is a last turn
     assert sig4(True) is True
+
+
+def test_extract_keeps_fences_inside_strings():
+    from phil.astra.v2 import extract
+
+    r = 'text\n```python\nx = ["```", "json"]\nprint(x)\n```'
+    assert extract(r) == 'x = ["```", "json"]\nprint(x)\n'
+
+
+def test_scorer_survives_malformed_reply():
+    from phil.eval.eval import score_example
+
+    for bad in ('{"objects":[{"id":"o0","velocity":[1]}]}', '{"objects":[{"id":"o0","position":["x"],"velocity":[1]}]}', "nonsense"):
+        assert score_example(_ex(), {"final_answer": bad})["correct"] is False

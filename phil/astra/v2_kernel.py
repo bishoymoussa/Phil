@@ -11,15 +11,18 @@ PROBLEMS, OUT, CODE = sys.argv[1:4]
 src = open(CODE).read()
 ALLOWED = {"torch", "math", "numpy", "re", "json", "random", "itertools", "collections", "time", "typing"}
 BAD_NAMES = {"open", "exec", "eval", "compile", "__import__", "input", "globals", "breakpoint", "getattr", "setattr", "vars"}
-BAD_ATTRS = {"backward", "autograd", "optim", "enable_grad", "set_grad_enabled", "requires_grad_", "save", "load", "hub", "system", "func"}
+BAD_ATTRS = {"backward", "autograd", "optim", "enable_grad", "requires_grad_", "save", "load", "hub", "system", "func"}
 for n in ast.walk(ast.parse(src)):
+    if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr in ("set_grad_enabled", "inference_mode"):
+        if n.args and not (isinstance(n.args[0], ast.Constant) and n.args[0].value is (n.func.attr == "inference_mode")):
+            raise SystemExit("refused: turning gradients on")  # disabling them is fine
     if isinstance(n, ast.Import) and any(a.name.split(".")[0] not in ALLOWED or "optim" in a.name for a in n.names):
         raise SystemExit("refused import: " + ", ".join(a.name for a in n.names))
     if isinstance(n, ast.ImportFrom) and (n.module or "").split(".")[0] not in ALLOWED:
         raise SystemExit(f"refused import: {n.module}")
     if isinstance(n, ast.Name) and n.id in BAD_NAMES:
         raise SystemExit(f"refused name: {n.id}")
-    if isinstance(n, ast.Attribute) and (n.attr in BAD_ATTRS or n.attr.startswith("__")):
+    if isinstance(n, ast.Attribute) and (n.attr in BAD_ATTRS or (n.attr.startswith("__") and n.attr != "__name__")):
         raise SystemExit(f"refused attribute: {n.attr}")
 
 torch.set_grad_enabled(False)

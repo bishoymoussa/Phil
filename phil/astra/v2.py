@@ -53,7 +53,10 @@ def score(a):
     close = lambda x, y: abs(x - y) <= max(0.05 * abs(y), 1e-3)
     preds = []
     for r, o in zip(rows, out):
-        c["exact"] += score_example(r, {"final_answer": o["text"]})["correct"]
+        try:
+            c["exact"] += score_example(r, {"final_answer": o["text"]})["correct"]
+        except Exception:  # malformed reply: wrong
+            pass
         preds.append({"id": r["id"], "raw_output": o["text"]})
         p = parse_t1_answer(o["text"])
         try:
@@ -96,6 +99,13 @@ SCORING. After each round we run 100 unseen dev problems and report exact, posit
 """
 
 
+def extract(reply):
+    """From the opening fence to the LAST closing fence (a block may contain ``` inside a string)."""
+    i = reply.find("```python")
+    j = reply.rfind("```")
+    return reply[i + len("```python") : j].strip() + "\n" if i >= 0 and j > i else "raise RuntimeError('no python block in reply')"
+
+
 def ask(a):
     from phil.astra.ask import call
 
@@ -110,8 +120,7 @@ def ask(a):
     (out / f"r{a.round}.prompt.txt").write_text(t)
     reply = call(t, a.ledger, "high")
     (out / f"r{a.round}.raw.txt").write_text(reply)
-    m = re.search(r"```python\s*(.*?)```", reply, re.S)
-    (out / f"r{a.round}.py").write_text(m.group(1) if m else "raise RuntimeError('no python block in reply')")
+    (out / f"r{a.round}.py").write_text(extract(reply))
 
 
 if __name__ == "__main__":
