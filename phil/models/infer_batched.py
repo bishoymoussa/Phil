@@ -36,7 +36,7 @@ def load(model_name, adapter=None, weights=None):
     tok.padding_side = "left"
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
-    model = AutoModelForCausalLM.from_pretrained(model_name, torch_dtype=getattr(torch, os.environ.get("PHIL_DTYPE", "bfloat16")), device_map={"": 0})
+    model = AutoModelForCausalLM.from_pretrained(model_name, torch_dtype=getattr(torch, os.environ.get("PHIL_DTYPE", "float32")), device_map={"": 0})
     if weights:  # direct weight edit (Astra): {param_name: tensor}
         from safetensors.torch import load_file
 

@@ -112,7 +112,7 @@ def controls(a):
         n = len(s)
         U, _ = torch.linalg.qr(torch.randn(o.shape[0], n, generator=g))
         V, _ = torch.linalg.qr(torch.randn(o.shape[1], n, generator=g))
-        R[k] = (o + U @ torch.diag(s) @ V.T).to(torch.bfloat16).contiguous()
+        R[k] = (o + U @ torch.diag(s) @ V.T).contiguous()
     save_file(R, out / "ctl_random.safetensors")
     print("controls written")
 

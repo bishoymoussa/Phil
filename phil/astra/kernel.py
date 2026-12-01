@@ -75,5 +75,5 @@ for l, W in _edits.items():
     rep[l]["rel_fro"] = rep[l]["fro"] / float(_f.get_tensor(_name(l)).float().norm())
 if not _edits:
     raise SystemExit("no edit saved")
-save_file({_name(l): W.to(torch.bfloat16).contiguous() for l, W in _edits.items()}, OUT)
+save_file({_name(l): W.contiguous() for l, W in _edits.items()}, OUT)
 print("KERNEL_OK " + json.dumps(rep))
