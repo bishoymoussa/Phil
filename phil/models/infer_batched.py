@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
 from collections import defaultdict
 from pathlib import Path
@@ -35,7 +36,7 @@ def load(model_name, adapter=None, weights=None):
     tok.padding_side = "left"
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
-    model = AutoModelForCausalLM.from_pretrained(model_name, torch_dtype=torch.bfloat16, device_map={"": 0})
+    model = AutoModelForCausalLM.from_pretrained(model_name, torch_dtype=getattr(torch, os.environ.get("PHIL_DTYPE", "bfloat16")), device_map={"": 0})
     if weights:  # direct weight edit (Astra): {param_name: tensor}
         from safetensors.torch import load_file
 
@@ -137,7 +138,7 @@ def main(argv=None):
                 f.write(json.dumps({"id": r["id"], "raw_output": g["text"], "final_answer": g["text"], "called": False,
                                     "spec_str": None, "spec_valid": None, "p_sim": None, "n_tokens": g["n_tokens"],
                                     "truncated": g["truncated"], "model": a.model, "adapter": a.adapter,
-                                    "fewshot": False, "max_new": a.max_new}) + "\n")
+                                    "fewshot": False, "max_new": a.max_new, "dtype": str(model.dtype), "padded": not a.no_pad}) + "\n")
         m = evaluate(gold, str(out), str(out.with_suffix(".metrics.json")))
         print(split, json.dumps({k: m[k] for k in ("all_exact", "next_state_exact", "next_state_parse_rate") if k in m}), flush=True)
 
