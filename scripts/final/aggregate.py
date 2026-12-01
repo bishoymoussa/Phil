@@ -64,10 +64,18 @@ for size in ("0.8B", "2B", "4B", "9B"):
         d = json.load(open(m))
         out["train"][size] = {k: d[k] for k in ("n_train", "lr", "epochs", "lora_r")}
 
-never = scores("lora_2B", "test")
-sim = {"never": out["scale"]["2B"]["lora"]["test"]["next_state"]}
+FULL = {}
+for size in ("0.8B", "2B", "4B", "9B"):
+    for t in ("base", "lora"):
+        r = summary(f"full_{t}_{size}", "test")
+        if r and r["all"]["n"] == 2000:
+            FULL.setdefault(size, {})[t] = r
+out["scale_full_test"] = FULL  # headline: the whole 2,000-problem test set
+
+never = scores("full_lora_2B", "test")
+sim = {"never": FULL["2B"]["lora"]["next_state"]}
 for k, tag in (("choose", "sim2_selective"), ("always", "sim2_always")):
-    s = scores(tag, "test")
+    s = scores("full_" + tag, "test")
     if s:
         c = [i for i, (_, r) in s.items() if r["called"]]
         nc = [i for i in s if i not in set(c)]
@@ -83,25 +91,30 @@ for k, tag in (("choose", "sim2_selective"), ("always", "sim2_always")):
         sim[k + "_larger_values"] = rate(sum(x["correct"] for x, _ in sm.values()), len(sm))
 sim["oracle_choice"] = {"call_rate": round(1 - sim["never"]["acc"], 4), "note": "call only where LoRA alone is wrong"}
 if "always" in sim:
-    a = scores("sim2_always", "test")
+    a = scores("full_sim2_always", "test")
     ok = sum((never[i][0]["correct"]) or a[i][0]["correct"] for i in a)
     sim["oracle_choice"].update(rate(ok, len(a)))
 out["simulator"] = sim
 
-A = {"computed_deltas": json.load(open(sys.argv[3])), "rounds": {}, "cost_usd": round(sum(json.loads(l)["cost"] for l in open(sys.argv[4])), 4)}
+rd = lambda f: json.load(open(RAW / "astra2_final" / f))
+pick = ("exact", "positions_right", "velocities_right", "positions_copied", "valid_json")
+A = {"computed_deltas": json.load(open(sys.argv[3])), "cost_usd_total": round(sum(json.loads(l)["cost"] for l in open(sys.argv[4])), 4),
+     "dev_rounds": {r: {k: rd(f"r{r}.json")[k] for k in pick} for r in range(1, 11) if (RAW / "astra2_final" / f"r{r}.json").exists()},
+     "dev_base": {k: rd("base.json")[k] for k in pick}, "selected_round": 8, "harness_lost_then_rerun": [1, 2, 4, 6], "replacement_rounds": [7, 8, 9, 10],
+     "test_rows": "500:1000"}
+for n, f in (("before", "test_base.json"), ("after", "test_astra_r8.json"), ("lora", "test_lora.json")):
+    d = rd(f)
+    A["test_" + n] = {"exact": rate(d["exact"], d["n"])} | {k: d[k] for k in pick[1:]}
+first = {"test_after_first500": summary("astra_r3", "test"), "control_random": summary("astra_ctl_random", "test"),
+         "control_shuffled_targets": summary("astra_ctl_shuffle", "test"), "rounds": {}}
 for n in ("base", "r1", "r2", "r3", "r4", "r5"):
     f = RAW / "astra_final" / f"{n}.score.json"
     if f.exists():
         d = json.load(open(f))
-        A["rounds"][n] = {k: rate(round(d[k]["exact"]["acc"] * d[k]["n"]), d[k]["n"]) | {"parse": d[k]["parse_rate"]} for k in ("train40", "dev50")}
-A["selected"] = "r3"
-A["test_before"] = out["scale"]["0.8B"]["base"]["test"]["next_state"]
-A["test_after"] = summary("astra_r3", "test")
-A["control_random"] = summary("astra_ctl_random", "test")
-A["control_shuffled_targets"] = summary("astra_ctl_shuffle", "test")
-A["reference_lora_0.8B"] = out["scale"]["0.8B"]["lora"]["test"]["next_state"]
+        first["rounds"][n] = {k: rate(round(d[k]["exact"]["acc"] * d[k]["n"]), d[k]["n"]) for k in ("train40", "dev50")}
+A["appendix_first_recipe"] = first
 out["astra"] = A
 Path("results").mkdir(exist_ok=True)
 json.dump(out, open("results/final.json", "w"), indent=1)
 print(json.dumps({"scale": {s: {t: v[t]["test"]["next_state"]["acc"] for t in v} for s, v in out["scale"].items()}, "sim": {k: v.get("acc") for k, v in sim.items()},
-                  "auroc": sim.get("choose", {}).get("auroc_p_call_vs_lora_error"), "probe": out["probe"], "astra": {k: A[k] for k in ("rounds",)}}, indent=0))
+                  "auroc": sim.get("choose", {}).get("auroc_p_call_vs_lora_error"), "probe": out["probe"], "full": {z: {t: v[t]["next_state"] for t in v} for z, v in FULL.items()}, "astra": {k: A[k] for k in ("test_before", "test_after", "test_lora")}}, indent=0))

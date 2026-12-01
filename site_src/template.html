@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PhiLLM: can a language model take an Euler step?</title>
+<meta name="description" content="Before and after results on the test set: LoRA at four sizes, Astra weight edits, and choosing a simulator.">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,700;1,500&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f6f5ef;--card:#fdfcf8;--ink:#1c2635;--soft:#555e6c;--line:#e2e0d6;--before:#8a97a6;--after:#2f5d8f;--good:#2a7d63;--bad:#a8471b;--navy:#14213d}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:0 16px 64px}
+header{background:var(--navy);color:#f3f1ea;padding:48px 16px}header div{max-width:900px;margin:0 auto}
+h1{font:700 clamp(40px,9vw,64px)/1 "EB Garamond",Georgia,serif;margin:0 0 8px}header p{font:italic 500 22px/1.3 "EB Garamond",Georgia,serif;margin:0 0 12px}
+header small{color:#c3cbd8}header a{color:#9ec3ef}
+h2{font:700 30px/1.15 "EB Garamond",Georgia,serif;margin:48px 0 6px}.lead{color:var(--soft);margin:0 0 16px;max-width:66ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+button{font:600 14px "IBM Plex Sans",sans-serif;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:9px 13px;cursor:pointer}
+button[aria-pressed=true]{background:var(--after);border-color:var(--after);color:#fff}button:focus-visible{outline:2px solid var(--bad);outline-offset:2px}
+pre{font:13px/1.45 "IBM Plex Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:#eeece3;border-radius:8px;padding:12px;margin:8px 0}
+.bar{display:grid;grid-template-columns:92px 1fr 62px;align-items:center;gap:10px;margin:7px 0;position:relative}
+.track{background:#eae7dc;height:14px;border-radius:4px}.fill{height:14px;border-radius:0 4px 4px 0;min-width:2px;transition:width .35s}
+.bar b{font-variant-numeric:tabular-nums}.grp{margin-top:14px;font-weight:600}
+.tip{position:absolute;right:0;bottom:22px;background:var(--navy);color:#fff;font-size:12px;border-radius:6px;padding:5px 8px;display:none;z-index:2}.bar:hover .tip,.bar:focus .tip{display:block}
+.key{display:flex;gap:16px;font-size:14px;color:var(--soft)}.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.verdict{font-weight:600}.ok{color:var(--good)}.no{color:var(--bad)}table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}td:first-child,th:first-child{text-align:left}
+.take{background:#f6e6dc;border-radius:8px;padding:12px 14px;margin-top:14px}.take b{color:var(--bad)}
+svg{width:100%;height:auto;display:block}label{font-size:14px;color:var(--soft)}input[type=range]{width:100%}.scroll{overflow-x:auto}
+details{margin-top:12px}summary{cursor:pointer;color:var(--after)}a{color:var(--after)}.links{display:flex;flex-wrap:wrap;gap:10px 18px}
+</style></head><body>
+<header><div><small>EECE 668 LLMs · Final</small><h1>PhiLLM</h1><p>Can a language model take an Euler step?</p>
+<small>Bishoy Galoaa · Jonathan Sullivan · Yunhua Luo · <a href="https://github.com/bishoymoussa/Phil">code</a> · <a href="midterm.html">midterm page</a></small></div></header>
+<main>
+<h2>Try a problem</h2><p class="lead">Real test problems and the models' real replies. These are the first six one-object, 1-D, wall-free problems in test rows 501–1000, not hand-picked.</p>
+<div class="card"><div class="tabs" id="ptabs"></div><pre id="q"></pre><svg id="sim" viewBox="0 0 800 130" role="img" aria-label="Start, gold and model positions"></svg>
+<div class="tabs" id="mtabs" style="margin-top:12px"></div><pre id="reply"></pre><div class="verdict" id="verdict"></div></div>
+
+<h2>1 · Does training help, and does size matter?</h2><p class="lead">Next-state answers that are exact: every number within 5%. Whole test set, __NS__ next-state problems. Same 8,000 training problems and recipe at every size.</p>
+<div class="card"><div class="key"><span><i style="background:var(--before)"></i>Before LoRA</span><span><i style="background:var(--after)"></i>After LoRA</span></div><div id="scale"></div>
+<div class="take"><b>Takeaway.</b> Before LoRA every size is at about 0%. After it, bigger models do better. <span id="scaletake"></span></div>
+<details><summary>Table, and test sets unlike training</summary><div class="scroll" id="scaletable"></div></details></div>
+
+<h2>2 · Can Astra write the physics into the weights?</h2><p class="lead">Astra (GPT-6) worked out the deltas, then edited Qwen3.5-0.8B with no gradients. It could run the model, saw dev scores after each round, and had ten rounds.</p>
+<div class="card"><div class="tabs" id="atabs"></div><div id="astra"></div>
+<div class="take"><b>Takeaway.</b> Astra computes the deltas (__DELTAS__ correct) but could not write that calculation into the weights: <span id="astratake"></span> What changed was the answer format.</div>
+<details><summary>What to be careful about</summary><p class="lead">One small model and one setup. Four of the first six rounds failed because of bugs in our harness; we reran Astra's exact code and added four replacement rounds. Most velocity gains are copying in the right units: in 57 of the 59 right velocities, the starting velocity was already within 5% of the answer. This recipe has no random-edit control. An earlier recipe memorised 80% of its 40 problems and got 0% of new ones.</p></details></div>
+
+<h2>3 · Should the model choose the simulator?</h2><p class="lead">Qwen3.5-2B, next-state exact on the test set. Training taught it to call the simulator where LoRA alone was wrong.</p>
+<div class="card"><label for="cost">Cost of one simulator call: <b id="costv">0</b> points of accuracy</label><input id="cost" type="range" min="0" max="50" value="0"><div id="simbars"></div>
+<div class="take"><b>Takeaway.</b> <span id="simtake"></span></div>
+<details><summary>Where it fails</summary><p class="lead">On “test set: larger values” (200 problems) it gets __LVC__ right when choosing and __LVA__ when always calling. It miscopies numbers outside the training range (49.82 m/s becomes 4.982), so an exact simulator gets the wrong problem.</p></details></div>
+
+<h2>Models and data</h2><div class="card links">__LINKS__</div></main>
+<script>
+const D=__DATA__,$=i=>document.getElementById(i),pct=x=>(100*x).toFixed(x>0&&x<.01||x>.99&&x<1?1:(x*100%1?1:0))+"%";
+const bar=(l,v,c,tip,txt)=>`<div class="bar" tabindex="0"><span>${l}</span><div class="track"><div class="fill" style="width:${Math.max(0,100*v)}%;background:${c}"></div></div><b>${txt||pct(v)}</b><span class="tip">${tip}</span></div>`;
+const ci=r=>`${r.k} of ${r.n} · 95% range ${pct(r.ci95[0])}–${pct(r.ci95[1])}`;
+// problems
+let P=0,M="base";const names={base:"2B before",lora:"2B after LoRA",sim:"2B choosing simulator",astra:"0.8B after Astra edit"};
+function draw(){const e=D.examples[P],r=e.replies[M];$("ptabs").innerHTML=D.examples.map((_,i)=>`<button aria-pressed="${i==P}" onclick="P=${i};draw()">Problem ${i+1}</button>`).join("");
+$("mtabs").innerHTML=Object.keys(names).map(k=>`<button aria-pressed="${k==M}" onclick="M='${k}';draw()">${names[k]}</button>`).join("");
+$("q").textContent=e.text;$("reply").textContent=(r.called?"[called the simulator]\n":"")+r.text;
+$("verdict").innerHTML=r.ok?'<span class="ok">✓ Exact</span>':'<span class="no">✗ Not exact</span>';$("verdict").innerHTML+=` · gold x = ${e.gold.x.toFixed(3)} m, v = ${e.gold.v.toFixed(3)} m/s`;
+const xs=[e.x0,e.gold.x].concat(r.x!=null&&Math.abs(r.x)<1e3?[r.x]:[]),lo=Math.min(...xs),hi=Math.max(...xs),pad=Math.max(.3,(hi-lo)*.25),X=x=>40+720*(x-lo+pad)/(hi-lo+2*pad);
+let s=`<line x1="20" x2="780" y1="60" y2="60" stroke="#cfccc0"/><circle cx="${X(e.x0)}" cy="60" r="7" fill="#1c2635"/><text x="${X(e.x0)}" y="40" text-anchor="middle" font-size="20" fill="#555e6c">start</text><text x="${X(e.gold.x)}" y="67" text-anchor="middle" font-size="22" fill="#2a7d63">★</text><text x="${X(e.gold.x)}" y="20" text-anchor="middle" font-size="20" fill="#2a7d63">gold</text>`;
+if(r.x!=null&&Math.abs(r.x)<1e3)s+=`<circle cx="${X(r.x)}" cy="60" r="11" fill="none" stroke="#a8471b" stroke-width="2"/><text x="${X(r.x)}" y="106" text-anchor="middle" font-size="20" fill="#a8471b">model</text>`;$("sim").innerHTML=s}draw();
+// scale
+const Z=Object.keys(D.scale);$("scale").innerHTML=Z.map(z=>`<div class="grp">Qwen3.5-${z}</div>`+bar("Before",D.scale[z].base.acc,"var(--before)",ci(D.scale[z].base))+bar("After",D.scale[z].lora.acc,"var(--after)",ci(D.scale[z].lora))).join("");
+$("scaletake").textContent=`${Z[0]} reaches ${pct(D.scale[Z[0]].lora.acc)}, ${Z[Z.length-1]} reaches ${pct(D.scale[Z[Z.length-1]].lora.acc)}.`;
+$("scaletable").innerHTML=`<table><tr><th>Model</th><th>Before</th><th>After</th><th>Probe R² before</th><th>after</th>${D.hard.map(h=>`<th>${h.replace("test set: ","")}</th>`).join("")}</tr>`+Z.map(z=>`<tr><td>${z}</td><td>${pct(D.scale[z].base.acc)}</td><td>${pct(D.scale[z].lora.acc)}</td><td>${D.probe[z].base.toFixed(2)}</td><td>${D.probe[z].lora.toFixed(2)}</td>${D.hardacc[z].map(v=>`<td>${pct(v)}</td>`).join("")}</tr>`).join("")+`</table><p class="lead">Last columns: after LoRA on test sets unlike training (200 problems each). Probe: momentum read linearly from hidden states; a linear fit on the stated numbers alone scores 0.83, so the probe does not show that the model computes momentum.</p>`;
+// astra
+const AK={exact:"Exact",positions_right:"Positions right",velocities_right:"Velocities right",positions_copied:"Positions copied from the question",valid_json:"Valid JSON"};let A="exact";
+function astra(){$("atabs").innerHTML=Object.entries(AK).map(([k,v])=>`<button aria-pressed="${k==A}" onclick="A='${k}';astra()">${v}</button>`).join("");const n=D.astra.n;
+$("astra").innerHTML=[["Before","before","var(--before)"],["After edit","after","var(--after)"],["LoRA","lora","#c9c5b6"]].map(([l,k,c])=>bar(l,D.astra[k][A]/n,c,`${D.astra[k][A]} of ${n}`,`${D.astra[k][A]}/${n}`)).join("")}astra();
+$("astratake").textContent=`${D.astra.before.exact} → ${D.astra.after.exact} of ${D.astra.n} exact.`;
+// simulator
+const SK=[["Never calls","never","var(--before)"],["Chooses","choose","var(--after)"],["Always calls","always","#c9c5b6"]];
+function sim(){const c=+$("cost").value/100;$("costv").textContent=$("cost").value;$("simbars").innerHTML=SK.map(([l,k,col])=>{const s=D.sim[k],v=s.acc-c*s.call;return bar(l,v,col,`${ci(s)} · calls ${pct(s.call)}`)}).join("");
+const b=SK.map(([l,k])=>[l,D.sim[k].acc-c*D.sim[k].call]).sort((a,b)=>b[1]-a[1])[0][0];$("simtake").textContent=`Choosing lifts exact answers from ${pct(D.sim.never.acc)} to ${pct(D.sim.choose.acc)}, calling on ${pct(D.sim.choose.call)} of problems. At this call cost the best policy is “${b}”.`}
+$("cost").oninput=sim;sim();
+</script></body></html>
