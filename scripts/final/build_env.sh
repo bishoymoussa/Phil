@@ -3,9 +3,11 @@
 set -euo pipefail
 ROOT=$1
 export PIP_CACHE_DIR=$ROOT/.pipcache CONDA_PKGS_DIRS=$ROOT/.condapkgs HF_HOME=$ROOT/hf_final
+mkdir -p $ROOT/home; export HOME=$ROOT/home UV_CACHE_DIR=$ROOT/.uvcache XDG_CACHE_HOME=$ROOT/home/.cache
+export CONDA_REPORT_ERRORS=false CONDA_NO_PLUGINS=true
 unset PYTHONPATH PYTHONHOME || true
 export PYTHONNOUSERSITE=1
-if [ ! -x $ROOT/env_final/bin/python ]; then conda create -y -q -p $ROOT/env_final python=3.11 pip; fi
+if [ ! -x $ROOT/env_final/bin/python ]; then conda create -y -q --override-channels -c conda-forge --solver classic -p $ROOT/env_final python=3.11 pip; fi
 PY=$ROOT/env_final/bin/python
 $PY -m pip install -q uv
 $PY -m uv pip install --python $PY torch==2.10.0 --index-url https://download.pytorch.org/whl/cu128

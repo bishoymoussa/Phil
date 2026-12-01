@@ -65,6 +65,9 @@ def train(
     limit_dev: int | None = None,
     from_messages: bool = False,
     init_adapter: str | None = None,
+    resume: bool = False,
+    grad_ckpt: bool = False,
+    save_steps: int = 200,
 ) -> Path:
     import torch
     from peft import LoraConfig, PeftModel, TaskType
@@ -120,9 +123,9 @@ def train(
         learning_rate=lr,
         logging_steps=10,
         eval_strategy="steps",
-        eval_steps=200,
+        eval_steps=save_steps,
         save_strategy="steps",
-        save_steps=200,
+        save_steps=save_steps,
         save_total_limit=3,
         load_best_model_at_end=True,
         metric_for_best_model="eval_loss",
@@ -134,6 +137,8 @@ def train(
         report_to=[],
         dataset_text_field="text",
         packing=False,
+        gradient_checkpointing=grad_ckpt,
+        gradient_checkpointing_kwargs={"use_reentrant": False} if grad_ckpt else None,
     )
     trainer_kwargs: dict[str, Any] = dict(
         model=model,
@@ -149,7 +154,13 @@ def train(
     except TypeError:
         trainer = SFTTrainer(**trainer_kwargs, tokenizer=tokenizer)
 
-    train_result = trainer.train()
+    last = None
+    if resume:
+        from transformers.trainer_utils import get_last_checkpoint
+
+        last = get_last_checkpoint(out_dir)
+        print(f"[resume] from {last}", flush=True)
+    train_result = trainer.train(resume_from_checkpoint=last)
     trainer.save_model(out_dir)
     tokenizer.save_pretrained(out_dir)
     metrics = {
@@ -199,6 +210,9 @@ def main(argv: list[str] | None = None) -> None:
         default=1024,
         help="SFT max sequence length (lower for large models on 32GB GPUs).",
     )
+    p.add_argument("--resume", action="store_true")
+    p.add_argument("--grad-ckpt", action="store_true")
+    p.add_argument("--save-steps", type=int, default=200)
     args = p.parse_args(argv)
     out = train(
         args.model,
@@ -216,6 +230,9 @@ def main(argv: list[str] | None = None) -> None:
         from_messages=args.from_messages,
         init_adapter=args.init_adapter,
         max_seq_len=args.max_seq_len,
+        resume=args.resume,
+        grad_ckpt=args.grad_ckpt,
+        save_steps=args.save_steps,
     )
     print(f"saved LoRA adapter to {out}")
 

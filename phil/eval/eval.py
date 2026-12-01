@@ -45,6 +45,7 @@ def score_example(gold: dict[str, Any], pred_row: dict[str, Any], tol: float = 0
         out["pos_mae"] = mae["pos_mae"]
         out["vel_mae"] = mae["vel_mae"]
         out["correct"] = t1_tolerance_correct(parsed, gold["gold_answer"], tol=tol)
+        out["parsed"] = parsed is not None and bool(mae["ok"])
         out["phys_violation"] = physical_violation_elastic(parsed, gold["gold_spec"])
         # aggregate relative error on positions
         if parsed and mae["ok"]:
@@ -105,6 +106,22 @@ def aggregate(scores: list[dict[str, Any]], lambdas: list[float] | None = None) 
         "spec_error_rate": spec_err,
         "U_lambda": {str(lam): utility(acc, call_rate, lam) for lam in lambdas},
     }
+    # Next-state (T1) is the headline number; CI by bootstrap over problems.
+    t1 = [s for s in scores if s["task_type"] == "T1"]
+    for name, group in (("all", scores), ("next_state", t1)):
+        if group:
+            _, lo, hi = bootstrap_ci([float(s["correct"]) for s in group])
+            metrics[f"{name}_exact"] = {
+                "n": len(group),
+                "acc": float(np.mean([s["correct"] for s in group])),
+                "lo": lo,
+                "hi": hi,
+            }
+    if t1:
+        metrics["next_state_parse_rate"] = float(np.mean([s.get("parsed", False) for s in t1]))
+        pm = [s["pos_mae"] for s in t1 if s.get("parsed")]
+        metrics["next_state_pos_mae_parsed"] = float(np.mean(pm)) if pm else None
+        metrics["next_state_pos_mae_median"] = float(np.median(pm)) if pm else None
     # per task
     by_task: dict[str, list] = defaultdict(list)
     for s in scores:
