@@ -17,8 +17,18 @@ from phil.models.prompting import build_messages
 from phil.utils.io import ensure_dir, read_jsonl
 
 
+def local_path(name):
+    """Node-local copy staged by scripts/final/env.sh, if present (scratch NFS is too slow for mmap)."""
+    import os
+
+    d = os.path.join(os.environ.get("PHIL_STAGE", "/nonexistent"), name.split("/")[-1])
+    return d if os.path.exists(os.path.join(d, "config.json")) else name
+
+
 def load(model_name, adapter=None, weights=None):
     import torch
+
+    model_name = local_path(model_name)
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     tok = AutoTokenizer.from_pretrained(model_name)

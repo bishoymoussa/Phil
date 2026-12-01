@@ -75,6 +75,9 @@ def train(
     from trl import SFTTrainer
 
     ensure_dir(out_dir)
+    from phil.models.infer_batched import local_path
+
+    hub_name, model_name = model_name, local_path(model_name)
     tokenizer = AutoTokenizer.from_pretrained(model_name, trust_remote_code=True)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
@@ -165,7 +168,7 @@ def train(
     tokenizer.save_pretrained(out_dir)
     metrics = {
         "train_loss": float(getattr(train_result, "training_loss", None) or 0.0),
-        "model_name": model_name,
+        "model_name": hub_name,
         "lora_r": lora_r,
         "lora_alpha": lora_alpha,
         "epochs": epochs,

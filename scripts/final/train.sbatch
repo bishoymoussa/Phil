@@ -2,6 +2,7 @@
 # env: ROOT SIZE [BATCH=2 GACC=8 EXTRA=]. Same recipe for every size; resumes if checkpoints exist.
 set -euo pipefail
 source $ROOT/Phil_final/scripts/final/env.sh
+if [[ $ROOT == /scratch/galoaa.b/* ]]; then stage $SIZE; fi
 OUT=$ROOT/ckpt_final/${SIZE,,}-lora
 if [ ! -f $OUT/train_metrics.json ]; then
   $PY -u -m phil.models.train_lora --model Qwen/Qwen3.5-$SIZE --train $ROOT/data_final/train.jsonl --dev $ROOT/data_final/dev.jsonl \
