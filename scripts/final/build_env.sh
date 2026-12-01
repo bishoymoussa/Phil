@@ -12,7 +12,7 @@ PY=$ROOT/env_final/bin/python
 $PY -m pip install -q uv
 $PY -m uv pip install --python $PY torch==2.10.0 --index-url https://download.pytorch.org/whl/cu128
 $PY -m uv pip install --python $PY transformers==5.20.2 peft==0.13.2 trl==1.14.2 accelerate==1.13.0 datasets==5.1.0 \
-  huggingface_hub==2.4.0 tokenizers==0.23.3 safetensors==0.8.0 "numpy==1.26.3" scikit-learn==1.5.2 pytest pyyaml tqdm jsonlines scipy
+  huggingface_hub==2.4.0 tokenizers==0.23.3 safetensors==0.8.0 "numpy==2.2.6" scikit-learn==1.6.1 pytest pyyaml tqdm jsonlines scipy
 $PY -c "import torch,transformers,peft,trl;print(torch.__version__,transformers.__version__,peft.__version__,trl.__version__)"
 $PY - <<'P'
 from huggingface_hub import snapshot_download
