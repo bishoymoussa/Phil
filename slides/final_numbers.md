@@ -21,6 +21,18 @@ Takeaway: before LoRA every size is about 0%. After it, bigger models do better.
 One line: on test sets unlike training, LoRA stays at 0% for larger values, longer rollouts and more collisions at every size; more objects: 4.0%, 6.0%, 10.5%, 15.5%.
 Correction to say out loud: the first size sweep (bigger looked worse) trained 9B and 27B on fewer problems; that comparison was not fair.
 
+## Slide: What the hidden state carries (momentum probe)
+A linear probe reads momentum p = m·v from the last prompt token's hidden state (dev set, 690 problems; layer and strength chosen on a validation split, R² on a separate test split, 5 random splits, mean ± sd).
+
+| Qwen3.5 | Before LoRA | After LoRA |
+|---|---|---|
+| 0.8B | 0.36 ± 0.07 | **0.61** ± 0.06 |
+| 2B | 0.41 ± 0.01 | **0.69** ± 0.04 |
+| 4B | 0.42 ± 0.03 | **0.55** ± 0.05 |
+| 9B | 0.40 ± 0.10 | **0.64** ± 0.04 |
+
+Takeaway: **after LoRA, momentum is easier to read from the hidden state at every size.** Careful: a linear fit on the stated numbers alone (m, x, v, F) reaches 0.83, so the probe shows momentum is more accessible, not that the model computes m·v. Unlike accuracy, the probe does not rise with size.
+
 ## Slide: Astra
 40/40 deltas correct. Then, on the test set (rows 501–1000, 359 next-state problems):
 

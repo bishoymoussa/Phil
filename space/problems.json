@@ -1,0 +1,206 @@
+[
+ {
+  "text": "Simulate the evolution of the system below.\nTime step \u0394t = 0.05 s. Predict the state after 4 steps.\nObject o0 has mass 5575 g, position 101.1 cm, velocity 303 cm/s, and constant force 11.56 N.\nReturn JSON with keys objects (list of {id, position, velocity}), using SI units (m, m/s).",
+  "x0": 1.0112848967589123,
+  "gold": {
+   "x": 1.64848867901823,
+   "v": 3.4453256324220938
+  },
+  "replies": {
+   "base": {
+    "text": "{\n  \"objects\": [\n    {\n      \"id\": \"o0\",\n      \"position\": 1.011,\n      \"velocity\": 3.03\n    }\n  ]\n}",
+    "x": 1.011,
+    "ok": false,
+    "called": false
+   },
+   "lora": {
+    "text": "{\"objects\":[{\"id\":\"o0\",\"position\":[1.5833333333333333],\"velocity\":[3.443333333333333]}]}",
+    "x": 1.5833333333333333,
+    "ok": true,
+    "called": false
+   },
+   "sim": {
+    "text": "{\"objects\":[{\"id\":\"o0\",\"position\":[1.7484222222222223],\"velocity\":[3.446050505050505]}]}",
+    "x": 1.7484222222222223,
+    "ok": false,
+    "called": false
+   },
+   "astra": {
+    "text": "{\"objects\":[{\"id\":\"o0\",\"position\":[1.1],\"velocity\":[3.0]}]}",
+    "x": 1.1,
+    "ok": false,
+    "called": false
+   }
+  }
+ },
+ {
+  "text": "Here is a Newtonian point-mass scene.\nTime step \u0394t = 0.05 s. Predict the state after 5 steps.\nObject o0 has mass 8.462 kg, position -3.691 m, velocity -2.363 m/s, and constant force 19.99 N.\nReturn JSON with keys objects (list of {id, position, velocity}), using SI units (m, m/s).",
+  "x0": -3.691175659554765,
+  "gold": {
+   "x": -4.2227608551889295,
+   "v": -1.7720533120218258
+  },
+  "replies": {
+   "base": {
+    "text": "{\n  \"objects\": [\n    {\n      \"id\": \"o0\",\n      \"position\": -3.691,\n      \"velocity\": -2.363\n    }\n  ]\n}",
+    "x": -3.691,
+    "ok": false,
+    "called": false
+   },
+   "lora": {
+    "text": "{\"objects\":[{\"id\":\"o0\",\"position\":[-4.233333333333333],\"velocity\":[-1.880333333333333]}]}",
+    "x": -4.233333333333333,
+    "ok": false,
+    "called": false
+   },
+   "sim": {
+    "text": "{\"objects\":[{\"id\":\"o0\",\"position\":[-4.248444422222222],\"velocity\":[-1.7880555555555556]}]}",
+    "x": -4.248444422222222,
+    "ok": true,
+    "called": false
+   },
+   "astra": {
+    "text": "{\"objects\":[{\"id\":\"o0\",\"position\":[-3.69],\"velocity\":[-2.36]}]}",
+    "x": -3.69,
+    "ok": false,
+    "called": false
+   }
+  }
+ },
+ {
+  "text": "You are given this physics setup.\nTime step \u0394t = 0.05 s. Predict the state after 5 steps.\nObject o0 has mass 7.071 kg, position 0.1611 m, velocity -5.444 m/s, and constant force 10.82 N.\nReturn JSON with keys objects (list of {id, position, velocity}), using SI units (m, m/s).",
+  "x0": 0.1610916821184114,
+  "gold": {
+   "x": -1.1617553117826969,
+   "v": -5.061875942733489
+  },
+  "replies": {
+   "base": {
+    "text": "{\n  \"objects\": [\n    {\n      \"id\": \"o0\",\n      \"position\": 0.1611,\n      \"velocity\": -5.444\n    }\n  ]\n}",
+    "x": 0.1611,
+    "ok": false,
+    "called": false
+   },
+   "lora": {
+    "text": "{\"objects\":[{\"id\":\"o0\",\"position\":[-1.033333333333333],\"velocity\":[-5.148333333333333]}]}",
+    "x": -1.033333333333333,
+    "ok": false,
+    "called": false
+   },
+   "sim": {
+    "text": "{\"objects\":[{\"id\":\"o0\",\"position\":[-1.1078222222222223],\"velocity\":[-5.098057142857143]}]}",
+    "x": -1.1078222222222223,
+    "ok": true,
+    "called": false
+   },
+   "astra": {
+    "text": "{\"objects\":[{\"id\":\"o0\",\"position\":[1.6],\"velocity\":[-5.44]}]}",
+    "x": 1.6,
+    "ok": false,
+    "called": false
+   }
+  }
+ },
+ {
+  "text": "You are given this physics setup.\nTime step \u0394t = 0.1 s. Predict the state after 3 steps.\nObject o0 has mass 2.435 kg, position 471.1 cm, velocity -6.87 m/s, and constant force -12.61 N.\nReturn JSON with keys objects (list of {id, position, velocity}), using SI units (m, m/s).",
+  "x0": 4.711058170026373,
+  "gold": {
+   "x": 2.4946214339024175,
+   "v": -8.424093147658798
+  },
+  "replies": {
+   "base": {
+    "text": "{\n  \"objects\": [\n    {\n      \"id\": \"o0\",\n      \"position\": 471.1,\n      \"velocity\": -6.87\n    }\n  ]\n}",
+    "x": 471.1,
+    "ok": false,
+    "called": false
+   },
+   "lora": {
+    "text": "{\"objects\":[{\"id\":\"o0\",\"position\":[2.549333333333333],\"velocity\":[-8.41333333333333]}]}",
+    "x": 2.549333333333333,
+    "ok": true,
+    "called": false
+   },
+   "sim": {
+    "text": "{\"objects\":[{\"id\":\"o0\",\"position\":[2.495],\"velocity\":[-8.424]}]}",
+    "x": 2.495,
+    "ok": true,
+    "called": true
+   },
+   "astra": {
+    "text": "{\"objects\":[{\"id\":\"o0\",\"position\":[7.1],\"velocity\":[-6.8]}]}",
+    "x": 7.1,
+    "ok": false,
+    "called": false
+   }
+  }
+ },
+ {
+  "text": "Consider the following physical system.\nTime step \u0394t = 0.05 s. Predict the state after 4 steps.\nObject o0 has mass 6733 g, position -398.5 cm, velocity -2.246 m/s, and constant force 13.04 N.\nReturn JSON with keys objects (list of {id, position, velocity}), using SI units (m, m/s).",
+  "x0": -3.985029121344467,
+  "gold": {
+   "x": -4.405149606436789,
+   "v": -1.858484104280596
+  },
+  "replies": {
+   "base": {
+    "text": "{\n  \"objects\": [\n    {\n      \"id\": \"o0\",\n      \"position\": -398.5,\n      \"velocity\": -2.246\n    }\n  ]\n}",
+    "x": -398.5,
+    "ok": false,
+    "called": false
+   },
+   "lora": {
+    "text": "{\"objects\":[{\"id\":\"o0\",\"position\":[-4.493333333333333],\"velocity\":[-1.880333333333333]}]}",
+    "x": -4.493333333333333,
+    "ok": true,
+    "called": false
+   },
+   "sim": {
+    "text": "{\"objects\":[{\"id\":\"o0\",\"position\":[-4.468444428844429],\"velocity\":[-1.818099922222222]}]}",
+    "x": -4.468444428844429,
+    "ok": true,
+    "called": false
+   },
+   "astra": {
+    "text": "{\"objects\":[{\"id\":\"o0\",\"position\":[-3.98],\"velocity\":[-2.24]}]}",
+    "x": -3.98,
+    "ok": false,
+    "called": false
+   }
+  }
+ },
+ {
+  "text": "Here is a Newtonian point-mass scene.\nTime step \u0394t = 0.1 s. Predict the state after 3 steps.\nObject o0 has mass 9.824 kg, position 243.3 cm, velocity -9.104 m/s, and constant force -15.75 N.\nReturn JSON with keys objects (list of {id, position, velocity}), using SI units (m, m/s).",
+  "x0": 2.4334909022343174,
+  "gold": {
+   "x": -0.34581793242875736,
+   "v": -9.58505737645104
+  },
+  "replies": {
+   "base": {
+    "text": "{\n  \"objects\": [\n    {\n      \"id\": \"o0\",\n      \"position\": 243.3,\n      \"velocity\": -9.104\n    }\n  ]\n}",
+    "x": 243.3,
+    "ok": false,
+    "called": false
+   },
+   "lora": {
+    "text": "{\"objects\":[{\"id\":\"o0\",\"position\":[-0.03333333333333333],\"velocity\":[-9.53333333333333]}]}",
+    "x": -0.03333333333333333,
+    "ok": false,
+    "called": false
+   },
+   "sim": {
+    "text": "{\"objects\":[{\"id\":\"o0\",\"position\":[-0.3030202824488882],\"velocity\":[-9.56809901921191]}]}",
+    "x": -0.3030202824488882,
+    "ok": false,
+    "called": false
+   },
+   "astra": {
+    "text": "{\"objects\":[{\"id\":\"o0\",\"position\":[2.3],\"velocity\":[-9.1]}]}",
+    "x": 2.3,
+    "ok": false,
+    "called": false
+   }
+  }
+ }
+]

@@ -15,7 +15,11 @@ Each problem states masses, positions, velocities and constant forces in words w
 \section{Scale}
 One recipe for every size (LoRA $r=16$, one epoch, learning rate $2\times10^{-4}$).
 \begin{center}\input{table_scale}\end{center}
-Bigger models do better. After LoRA, all sizes stay at 0\% on three test sets unlike training (larger values, longer rollouts, more collisions). On the 2B model a linear probe reads momentum better after LoRA ($R^2$ \probeB{} to \probeA{}), but a linear fit on the stated numbers alone reaches 0.83, so this does not show that the model computes momentum. An earlier size sweep trained the larger models on fewer problems and is superseded.
+Bigger models do better. After LoRA, all sizes stay at 0\% on three test sets unlike training (larger values, longer rollouts, more collisions).
+
+\paragraph{What the hidden state carries.} A linear probe reads momentum $p=mv$ from the last prompt token's hidden state (690 dev problems; layer and ridge strength chosen on a validation split; $R^2$ on a held-out split, mean of 5 splits).
+\begin{center}\input{table_probe}\end{center}
+After LoRA momentum is easier to read at every size, though the probe does not rise with size as accuracy does. A linear fit on the stated numbers alone reaches 0.83, so this shows momentum is more accessible, not that the model computes it. An earlier size sweep trained the larger models on fewer problems and is superseded.
 \section{Astra}
 A large model (\texttt{gpt-6-astra}) computed the deltas of 40 training problems (\astraDeltas{} correct), then edited Qwen3.5-0.8B with no gradients. It could run the model, read activations, and saw dev scores after each of ten rounds. The best round on 100 dev problems was tested once on 359 problems that no earlier run used.
 \begin{center}\input{table_astra}\end{center}

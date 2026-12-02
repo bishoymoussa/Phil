@@ -38,6 +38,10 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--after)}a{color:var(--
 <div class="take"><b>Takeaway.</b> Before LoRA every size is at about 0%. After it, bigger models do better. <span id="scaletake"></span></div>
 <details><summary>Table, and test sets unlike training</summary><div class="scroll" id="scaletable"></div></details></div>
 
+<h3 style="font:700 22px 'EB Garamond',Georgia,serif;margin:26px 0 4px">What the hidden state carries</h3><p class="lead">A linear probe reads momentum (p = m·v) from the model's hidden state before it answers. R²: 1 is perfect, 0 is no better than guessing the average.</p>
+<div class="card"><div class="key"><span><i style="background:var(--before)"></i>Before LoRA</span><span><i style="background:var(--after)"></i>After LoRA</span><span>┆ a linear fit on the stated numbers alone</span></div><div id="probe"></div>
+<div class="take"><b>Takeaway.</b> After LoRA, momentum is easier to read at every size. A linear fit on the stated numbers alone reaches <span id="pref"></span>, so this shows momentum is more accessible, not that the model computes m·v.</div></div>
+
 <h2>2 · Can Astra write the physics into the weights?</h2><p class="lead">Astra (GPT-6) worked out the deltas, then edited Qwen3.5-0.8B with no gradients. It could run the model, saw dev scores after each round, and had ten rounds.</p>
 <div class="card"><div class="tabs" id="atabs"></div><div id="astra"></div>
 <div class="take"><b>Takeaway.</b> Astra computes the deltas (__DELTAS__ correct) but could not write that calculation into the weights: <span id="astratake"></span> What changed was the answer format.</div>
@@ -66,6 +70,9 @@ if(r.x!=null&&Math.abs(r.x)<1e3)s+=`<circle cx="${X(r.x)}" cy="60" r="11" fill="
 const Z=Object.keys(D.scale);$("scale").innerHTML=Z.map(z=>`<div class="grp">Qwen3.5-${z}</div>`+bar("Before",D.scale[z].base.acc,"var(--before)",ci(D.scale[z].base))+bar("After",D.scale[z].lora.acc,"var(--after)",ci(D.scale[z].lora))).join("");
 $("scaletake").textContent=`${Z[0]} reaches ${pct(D.scale[Z[0]].lora.acc)}, ${Z[Z.length-1]} reaches ${pct(D.scale[Z[Z.length-1]].lora.acc)}.`;
 $("scaletable").innerHTML=`<table><tr><th>Model</th><th>Before</th><th>After</th><th>Probe R² before</th><th>after</th>${D.hard.map(h=>`<th>${h.replace("test set: ","")}</th>`).join("")}</tr>`+Z.map(z=>`<tr><td>${z}</td><td>${pct(D.scale[z].base.acc)}</td><td>${pct(D.scale[z].lora.acc)}</td><td>${D.probe[z].base.toFixed(2)}</td><td>${D.probe[z].lora.toFixed(2)}</td>${D.hardacc[z].map(v=>`<td>${pct(v)}</td>`).join("")}</tr>`).join("")+`</table><p class="lead">Last columns: after LoRA on test sets unlike training (200 problems each). Probe: momentum read linearly from hidden states; a linear fit on the stated numbers alone scores 0.83, so the probe does not show that the model computes momentum.</p>`;
+// probe
+$("pref").textContent=D.probe_ref.toFixed(2);
+$("probe").innerHTML=Z.map(z=>`<div class="grp">Qwen3.5-${z}</div>`+["base","lora"].map(t=>bar(t=="base"?"Before":"After",D.probe[z][t],t=="base"?"var(--before)":"var(--after)",`R² ${D.probe[z][t].toFixed(2)} ± ${D.probe_sd[z][t].toFixed(2)} over 5 splits`,D.probe[z][t].toFixed(2)).replace('<div class="track">',`<div class="track" style="position:relative"><span style="position:absolute;left:${100*D.probe_ref}%;top:-3px;bottom:-3px;border-left:2px dashed #555e6c"></span>`)).join("")).join("");
 // astra
 const AK={exact:"Exact",positions_right:"Positions right",velocities_right:"Velocities right",positions_copied:"Positions copied from the question",valid_json:"Valid JSON"};let A="exact";
 function astra(){$("atabs").innerHTML=Object.entries(AK).map(([k,v])=>`<button aria-pressed="${k==A}" onclick="A='${k}';astra()">${v}</button>`).join("");const n=D.astra.n;

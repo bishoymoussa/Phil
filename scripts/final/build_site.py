@@ -37,7 +37,8 @@ sim = {k: {**{x: F["simulator"][k][x] for x in ("k", "n", "acc", "ci95")}, "call
 A = F["astra"]
 ab = lambda k: {"exact": A[k]["exact"]["k"], **{x: A[k][x] for x in ("positions_right", "velocities_right", "positions_copied", "valid_json")}}
 D = {"examples": ex, "scale": {z: {t: full[z][t]["next_state"] for t in ("base", "lora")} for z in sizes},
-     "probe": {z: {t: F["probe"][z][t]["r2_mean"] for t in ("base", "lora")} for z in sizes}, "hard": [F["names"][h] for h in hard],
+     "probe": {z: {t: F["probe"][z][t]["r2_mean"] for t in ("base", "lora")} for z in sizes},
+     "probe_sd": {z: {t: F["probe"][z][t]["r2_std"] for t in ("base", "lora")} for z in sizes}, "probe_ref": F["probe"]["2B"]["lora"]["inputs_r2_mean"], "hard": [F["names"][h] for h in hard],
      "hardacc": {z: [F["scale"][z]["lora"][h]["next_state"]["acc"] for h in hard] for z in sizes},
      "astra": {"n": A["test_before"]["exact"]["n"], "before": ab("test_before"), "after": ab("test_after"), "lora": ab("test_lora")}, "sim": sim}
 links = [("Data", "datasets/bishoygaloaa/phillm-data"), ("Results", "datasets/bishoygaloaa/phillm-results"), ("2B LoRA", "bishoygaloaa/phillm-qwen3.5-2b-lora")] + [

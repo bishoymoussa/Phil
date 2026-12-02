@@ -8,6 +8,14 @@
 | 4B | 0.2% | **48.7%** | 46–51% |
 | 9B | 0.8% | **51.5%** | 49–54% |
 
+## Momentum probe R² (hidden state; stated numbers alone: 0.83)
+| Qwen3.5 | Before LoRA | After LoRA |
+|---|---|---|
+| 0.8B | 0.36 ± 0.07 | **0.61** ± 0.06 |
+| 2B | 0.41 ± 0.01 | **0.69** ± 0.04 |
+| 4B | 0.42 ± 0.03 | **0.55** ± 0.05 |
+| 9B | 0.40 ± 0.10 | **0.64** ± 0.04 |
+
 ## Astra
 | 0.8B, test set | Before | After Astra's edit | LoRA |
 |---|---|---|---|

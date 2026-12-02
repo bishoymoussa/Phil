@@ -74,41 +74,17 @@ DEMO_SPEC = {
 
 EXAMPLES_DIR = SPACE_ROOT / "examples"
 
-RESULTS_MD = """
-# PhiLLM — Physics + LLMs
+RESULTS_MD = (SPACE_ROOT / "results.md").read_text(encoding="utf-8")
+PROBLEMS = json.loads((SPACE_ROOT / "problems.json").read_text(encoding="utf-8"))
+MODELS = {"2B before training": "base", "2B after LoRA": "lora", "2B choosing the simulator": "sim", "0.8B after Astra's edit": "astra"}
 
-**Takeaway:** Best language-model ID is **4B LoRA 42%** (OOD **0%**), then **2B LoRA 38%**. Larger LoRA underperforms (**9B 24%**, **27B 20%**).
-Zeroshot peaks at **9B 10%** (2B 8% · 27B 3.3% · 4B 0%). OOD exact stays **0%** for the LLMs.
-**FREIA** is a separate weight-encoded Newtonian law module (closed-form tensors, Qwen unchanged): **100%** exact on ID T1 (32/32) and **100%** ood_mag (n=50). Mixed-slice ID is **64%** because T2/T3 are unanswered. Shuffled tensors score **0%** on both. Oracle-style upper bound — it does not replace 4B LoRA **42% / 0%**.
-**Astra kernel edit** (`gpt-6-astra`, no weight dump) scaled 36 columns on each of 24 MLP down projections of Qwen3.5-0.8B. ID stayed **8%** (4/50, MAE **20.01/153.04**) and ood_mag stayed **0/50** (MAE **32.02/789.82** versus unedited **31.99/812.38**). This is not an improved physics model. 4B LoRA remains **42% / 0%**.
 
-| Model | Method | ID | OOD | n | Notes |
-|-------|--------|----|-----|---|-------|
-| — | Oracle | **100%** | 100% | 2000 | ceiling |
-| 0.8B | ZS | 6.7% | — | 30 | Journey |
-| 2B | ZS | **8%** | **0%** | 50 | 4 OOD axes |
-| 2B | LoRA | **38%** | **0%** | 50 | strong baseline |
-| 2B | Probe-guided | **22%** | **0%** | 50 | < LoRA |
-| 2B | Selective θ | **16%** | — | 50 | call≈0 |
-| 4B | ZS | 0% | 0% | 30 | |
-| 4B | LoRA | **42%** | **0%** | 50 | **best LLM ID** |
-| — | FREIA law module | **100% T1** (slice 64%) | **100% mag** | 50 | not Qwen · shuffle 0% · does not replace 4B LoRA |
-| 0.8B down_proj | Astra kernel edit | **8%** | **0%** | 50 | same as unedited ID (4/50, vel MAE 153.04) · ood_mag 0/50, MAE 32.02/789.82 vs 31.99/812.38 · 24×36 columns, 884,736 entries, max abs 0.0027 · not an improved physics model · not 4B LoRA 42%/0% |
-| 9B | ZS | **10%** | 0% mag | 50 | best ZS |
-| 9B | LoRA | **24%** | 0% mag | 50 | < 2B LoRA |
-| 27B | ZS | 3.3% | — | 30 | H200 |
-| 27B | LoRA | **20%** | **0%** mag | 30 | MAE 8.13 · HF pushed |
-
-[Site](https://bishoymoussa.github.io/Phil/) ·
-[2B LoRA](https://huggingface.co/bishoygaloaa/phillm-qwen3.5-2b-lora) ·
-[4B](https://huggingface.co/bishoygaloaa/phillm-qwen3.5-4b-lora) ·
-[9B](https://huggingface.co/bishoygaloaa/phillm-qwen3.5-9b-lora) ·
-[27B](https://huggingface.co/bishoygaloaa/phillm-qwen3.5-27b-lora) ·
-[FREIA](https://huggingface.co/bishoygaloaa/phillm-freia) ·
-[Astra metrics](https://huggingface.co/datasets/bishoygaloaa/phillm-results/tree/main/preds) ·
-[Metrics](https://huggingface.co/datasets/bishoygaloaa/phillm-results)
-
-"""
+def show_problem(pi: int, model: str):
+    e = PROBLEMS[int(pi)]
+    r = e["replies"][MODELS[model]]
+    head = "[called the simulator]\n" if r["called"] else ""
+    verdict = ("**✓ Exact**" if r["ok"] else "**✗ Not exact**") + f" · gold x = {e['gold']['x']:.3f} m, v = {e['gold']['v']:.3f} m/s"
+    return e["text"], head + r["text"], verdict
 
 
 def _load_example_specs() -> list[tuple[str, str]]:
@@ -264,7 +240,6 @@ def simulate(spec_json: str):
         vel = ", ".join(f"{v:.4f}" for v in o["velocity"])
         lines.append(f"{o['id']}:  x=[{pos}]   v=[{vel}]")
     lines.append("")
-    lines.append("Zero-shot ID 8% → LoRA ~38% (n=50). OOD zero-shot still ~0%.")
     n_frames = len(result["trajectory"]) - 1
     status = f"OK · dim={spec.dim} · steps={n_frames} · collisions={result['n_collisions']}"
     scrub = gr.update(maximum=max(n_frames, 1), value=0)
@@ -300,50 +275,63 @@ def reset(traj_json: str):
 
 def build() -> gr.Blocks:
     examples = _load_example_specs()
-    with gr.Blocks(title="PhiLLM — results + simulator") as demo:
+    with gr.Blocks(title="PhiLLM — final results + simulator") as demo:
+      with gr.Tab("Results"):
         results_box = gr.Markdown(RESULTS_MD)
-        gr.Markdown(
-            "### Exact Newtonian simulator\n"
-            "Pick a preset → **Run simulation** (builds an animated GIF) → **Play** restarts the loop. "
-            "JSON is the advanced editor."
-        )
+      with gr.Tab("Try a problem"):
+        gr.Markdown("Real test problems and the models' real replies (first six one-object, 1-D, wall-free problems in test rows 501–1000; not hand-picked).")
         with gr.Row():
-            with gr.Column(scale=1):
-                example_dd = gr.Dropdown(
-                    choices=[e[0] for e in examples],
-                    value=examples[0][0],
-                    label="Preset scene",
-                )
-                with gr.Accordion("WorldSpec JSON", open=False):
-                    inp = gr.Textbox(value=examples[0][1], lines=14, label="JSON")
-                btn = gr.Button("Run simulation", variant="primary")
-                status = gr.Textbox(label="Status", interactive=False)
-            with gr.Column(scale=2):
-                anim = gr.Image(label="Trajectory animation", type="filepath")
-                with gr.Row():
-                    play_btn = gr.Button("Play / replay", variant="primary")
-                    reset_btn = gr.Button("Reset to t=0")
-                scrub = gr.Slider(0, 40, value=0, step=1, label="Scrub frame (static)")
-                frame_lbl = gr.Textbox(label="Frame", value="t=—", interactive=False)
-                nums = gr.Textbox(label="Final state (numbers)", lines=7)
-                traj_store = gr.Textbox(visible=False)
+            pdd = gr.Dropdown(choices=[(f"Problem {i+1}", i) for i in range(len(PROBLEMS))], value=0, label="Problem")
+            mdd = gr.Radio(choices=list(MODELS), value="2B after LoRA", label="Model")
+        q = gr.Textbox(label="Problem", lines=4)
+        rep = gr.Textbox(label="Model reply", lines=8)
+        ver = gr.Markdown()
+        for c in (pdd, mdd):
+            c.change(show_problem, inputs=[pdd, mdd], outputs=[q, rep, ver])
+        demo.load(show_problem, inputs=[pdd, mdd], outputs=[q, rep, ver])
+      with gr.Tab("Simulator"):
+            gr.Markdown(
+                "### Exact Newtonian simulator\n"
+                "Pick a preset → **Run simulation** (builds an animated GIF) → **Play** restarts the loop. "
+                "JSON is the advanced editor."
+            )
+            with gr.Row():
+                with gr.Column(scale=1):
+                    example_dd = gr.Dropdown(
+                        choices=[e[0] for e in examples],
+                        value=examples[0][0],
+                        label="Preset scene",
+                    )
+                    with gr.Accordion("WorldSpec JSON", open=False):
+                        inp = gr.Textbox(value=examples[0][1], lines=14, label="JSON")
+                    btn = gr.Button("Run simulation", variant="primary")
+                    status = gr.Textbox(label="Status", interactive=False)
+                with gr.Column(scale=2):
+                    anim = gr.Image(label="Trajectory animation", type="filepath")
+                    with gr.Row():
+                        play_btn = gr.Button("Play / replay", variant="primary")
+                        reset_btn = gr.Button("Reset to t=0")
+                    scrub = gr.Slider(0, 40, value=0, step=1, label="Scrub frame (static)")
+                    frame_lbl = gr.Textbox(label="Frame", value="t=—", interactive=False)
+                    nums = gr.Textbox(label="Final state (numbers)", lines=7)
+                    traj_store = gr.Textbox(visible=False)
 
-        def on_example(name: str):
-            for n, body in examples:
-                if n == name:
-                    return body
-            return examples[0][1]
+            def on_example(name: str):
+                for n, body in examples:
+                    if n == name:
+                        return body
+                return examples[0][1]
 
-        example_dd.change(on_example, inputs=[example_dd], outputs=[inp])
-        # also load preset JSON into editor when dropdown changes, then user hits Run
-        btn.click(
-            simulate,
-            inputs=[inp],
-            outputs=[anim, traj_store, nums, status, results_box, scrub, frame_lbl],
-        )
-        play_btn.click(play, inputs=[traj_store], outputs=[anim, frame_lbl, scrub])
-        reset_btn.click(reset, inputs=[traj_store], outputs=[anim, frame_lbl, scrub])
-        scrub.release(show_frame, inputs=[traj_store, scrub], outputs=[anim, frame_lbl])
+            example_dd.change(on_example, inputs=[example_dd], outputs=[inp])
+            # also load preset JSON into editor when dropdown changes, then user hits Run
+            btn.click(
+                simulate,
+                inputs=[inp],
+                outputs=[anim, traj_store, nums, status, results_box, scrub, frame_lbl],
+            )
+            play_btn.click(play, inputs=[traj_store], outputs=[anim, frame_lbl, scrub])
+            reset_btn.click(reset, inputs=[traj_store], outputs=[anim, frame_lbl, scrub])
+            scrub.release(show_frame, inputs=[traj_store, scrub], outputs=[anim, frame_lbl])
     return demo
 
 
