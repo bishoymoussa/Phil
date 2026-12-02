@@ -1,40 +1,29 @@
 \documentclass{article}
 \usepackage[final]{neurips_2024}
 \usepackage[utf8]{inputenc}
-\usepackage{hyperref,booktabs,amsmath,graphicx}
-
-\title{PhiLLM: Predicting and Probing Physical World Models in LLMs}
+\usepackage{hyperref,booktabs,amsmath}
+\input{numbers}
+\title{PhiLLM: Can a Language Model Take an Euler Step?}
 \author{Bishoy Galoaa \and Jonathan Sullivan \and Yunhua Luo \\ Northeastern University}
-
 \begin{document}
 \maketitle
 \begin{abstract}
-Inspired by weight-space programming, we ask whether LLMs encode usable Newtonian dynamics.
-We release an exact simulator, ID/OOD benchmarks, LoRA and probe-guided adapters, controlled probes, a selective simulator-call agent, and a tiny-network weight-reading pilot.
-Code and artifacts: \url{https://github.com/bishoymoussa/Phil}.
+We ask whether a language model can predict the next state of a small point-mass system stated in words. Before training, Qwen3.5 models get about 0\% of next-state answers exact. LoRA on 8,000 problems lifts this to \loraSmall{} (0.8B) and \loraBig{} (9B). Direct weight edits written by a large model that can itself compute the physics (\astraDeltas{} deltas) do not: \astraAfter{} exact. Letting a 2B model choose when to call a simulator lifts exact answers from \simNever{} to \simChoose{}. Neither LoRA nor the simulator agent works on values outside the training range.
 \end{abstract}
-
-\section{Introduction}
-% filled from midterm + final metrics.json
-
-\section{Method}
-Simulator, tasks T1--T3, LoRA / probe-guided SFT, Hewitt--Liang controls, call policy, weight reading.
-See Figure~\ref{fig:method}.
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\linewidth]{../figures/method.pdf}
-  \caption{Method overview. ID/OOD next-state tasks from a Newtonian simulator feed a base LLM.
-  \textbf{H1}: LoRA SFT for behavioral next-state prediction.
-  \textbf{H2}: ridge probes on hidden states for stated vs.\ derived physics quantities (with controls).
-  Optional probe-guided LoRA and selective \texttt{<sim>} calling (RQ3).}
-  \label{fig:method}
-\end{figure}
-
-\section{Experiments}
-Tables from \texttt{bishoygaloaa/phillm-results}.
-
+\section{Problem and data}
+Each problem states masses, positions, velocities and constant forces in words with mixed units, for one or two objects in 1-D or 2-D, some with walls and elastic collisions. The gold answer is $n$ explicit Euler steps ($a=F/m$, $x'=x+v\,\Delta t$, $v'=v+a\,\Delta t$) from a simulator. An answer is exact when every number is within 5\% of gold, or within 0.001. We train on 8,000 of 50,000 training problems and report the \nsN{} next-state problems of the 2,000-problem test set; the rest are scalar and yes/no questions. All evaluation is in 32-bit precision: 16-bit bfloat changed answers.
+\section{Scale}
+One recipe for every size (LoRA $r=16$, one epoch, learning rate $2\times10^{-4}$).
+\begin{center}\input{table_scale}\end{center}
+Bigger models do better. After LoRA, all sizes stay at 0\% on three test sets unlike training (larger values, longer rollouts, more collisions). On the 2B model a linear probe reads momentum better after LoRA ($R^2$ \probeB{} to \probeA{}), but a linear fit on the stated numbers alone reaches 0.83, so this does not show that the model computes momentum. An earlier size sweep trained the larger models on fewer problems and is superseded.
+\section{Astra}
+A large model (\texttt{gpt-6-astra}) computed the deltas of 40 training problems (\astraDeltas{} correct), then edited Qwen3.5-0.8B with no gradients. It could run the model, read activations, and saw dev scores after each of ten rounds. The best round on 100 dev problems was tested once on 359 problems that no earlier run used.
+\begin{center}\input{table_astra}\end{center}
+The edit changed the answer format, not the physics: of the 59 right velocities, 57 had a starting value already within 5\% of the answer. Total cost \astraCost{}. Limits: one small model, one setup, no random-edit control, and four of the first six rounds failed because of bugs in our harness (rerun unchanged, plus four replacement rounds). An earlier recipe memorized 80\% of its 40 problems and solved none of the new ones.
+\section{Choosing the simulator}
+The 2B model was trained to emit a simulator call where LoRA alone was wrong. An earlier agent could not learn to call because its training and inference prompts differed.
+\begin{center}\input{table_sim}\end{center}
+Calls fall where LoRA is weak. If calls are free, always calling wins. On larger values the model scores \lvChoose{} choosing and \lvAlways{} always calling: it miscopies numbers outside the training range, so an exact simulator solves the wrong problem.
 \section{Conclusion}
-Positive or null results on H1/H2 are both informative for physically grounded agents.
-
+Training helps and scale helps more; our weight edits did not carry the calculation; a tool does, inside the range the model was trained on. Code, data and models: \url{https://github.com/bishoymoussa/Phil}.
 \end{document}
