@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PhiLLM — Can LLMs predict the next physical state?</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg0: #0b1c24;
+      --bg1: #123040;
+      --ink: #e8f1f4;
+      --muted: #9db4bd;
+      --accent: #d4a35c;
+      --good: #5cb87a;
+      --bad: #d45c7a;
+      --line: rgba(232,241,244,0.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Source Sans 3", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(1200px 600px at 10% -10%, #1d4d5c 0%, transparent 55%),
+        radial-gradient(900px 500px at 100% 0%, #3a2a12 0%, transparent 50%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      min-height: 100vh;
+    }
+    .wrap { width: min(980px, 92vw); margin: 0 auto; padding: 2.8rem 0 4.5rem; }
+    .tag { color: var(--accent); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.8rem; }
+    .brand {
+      font-family: Fraunces, serif;
+      font-size: clamp(2.8rem, 7vw, 4.6rem);
+      line-height: 0.95;
+      margin: 0.35rem 0 0.8rem;
+      letter-spacing: -0.03em;
+    }
+    .takeaway {
+      font-family: Fraunces, serif;
+      font-weight: 500;
+      font-size: clamp(1.25rem, 2.6vw, 1.65rem);
+      line-height: 1.35;
+      max-width: 42ch;
+      margin: 0 0 0.85rem;
+      color: var(--ink);
+    }
+    .status-pill {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--bg0);
+      background: var(--accent);
+      padding: 0.22rem 0.55rem;
+      margin-bottom: 1rem;
+    }
+    p { color: var(--muted); line-height: 1.55; max-width: 68ch; margin: 0.4rem 0; }
+    .cta { display: flex; flex-wrap: wrap; gap: 0.65rem; margin: 1.25rem 0 1.8rem; }
+    a.btn {
+      text-decoration: none; color: var(--bg0); background: var(--accent);
+      padding: 0.65rem 0.95rem; font-weight: 600; border-radius: 2px;
+    }
+    a.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+    .callouts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 0.7rem;
+      margin: 1.2rem 0 0.4rem;
+    }
+    .callout {
+      border: 1px solid var(--line);
+      background: rgba(7, 18, 24, 0.45);
+      padding: 0.85rem 0.9rem;
+    }
+    .callout .num {
+      font-family: Fraunces, serif;
+      font-size: clamp(1.7rem, 4vw, 2.35rem);
+      line-height: 1;
+      color: var(--accent);
+      margin: 0.15rem 0;
+    }
+    .callout .num.bad { color: var(--bad); }
+    .callout .num.good { color: var(--good); }
+    .callout .lbl { font-size: 0.82rem; color: var(--muted); line-height: 1.3; }
+    section { border-top: 1px solid var(--line); padding: 1.7rem 0; }
+    section h2 { font-family: Fraunces, serif; margin: 0 0 0.55rem; font-size: 1.45rem; }
+    .note { font-size: 0.88rem; color: var(--muted); }
+    table.results {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.9rem 0 0.4rem;
+      font-size: 0.95rem;
+    }
+    table.results th, table.results td {
+      text-align: left;
+      padding: 0.55rem 0.5rem;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    table.results th { color: var(--muted); font-weight: 600; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    table.results td.num { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink); }
+    table.results td.muted { color: var(--muted); font-weight: 400; font-size: 0.88rem; }
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      padding: 0.12rem 0.4rem;
+      border: 1px solid var(--line);
+      color: var(--accent);
+      margin-left: 0.35rem;
+      vertical-align: middle;
+    }
+    .badge.partial { color: #e0c28a; border-color: rgba(212,163,92,0.4); }
+    .badge.pending { color: var(--muted); }
+    .vignette {
+      border: 1px solid var(--line);
+      background: rgba(7, 18, 24, 0.5);
+      padding: 1rem 1.1rem;
+      margin-top: 0.7rem;
+    }
+    .vignette h3 {
+      font-family: Fraunces, serif;
+      font-size: 1.05rem;
+      margin: 0 0 0.55rem;
+      font-weight: 500;
+    }
+    .vignette pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      color: var(--muted);
+      margin: 0.35rem 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .vignette .verdict { color: var(--bad); font-weight: 700; margin-top: 0.55rem; }
+    .gif-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0.75rem;
+      margin-top: 0.9rem;
+    }
+    .gif-row figure { margin: 0; }
+    .gif-row img {
+      width: 100%;
+      display: block;
+      border: 1px solid var(--line);
+      background: #071218;
+    }
+    .gif-row figcaption { font-size: 0.8rem; color: var(--muted); margin-top: 0.35rem; }
+    .method-figure {
+      margin: 1rem 0 0.35rem;
+      padding: 0.75rem 0.75rem 0.85rem;
+      background: #ffffff;
+      border: 1px solid var(--line);
+    }
+    .method-figure img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .sample {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 1rem;
+      align-items: stretch;
+      margin-top: 0.8rem;
+    }
+    .prompt {
+      margin: 0;
+      white-space: pre-wrap;
+      font-size: 0.92rem;
+      line-height: 1.45;
+      padding: 1rem 1.05rem;
+      border: 1px solid var(--line);
+      background: rgba(7, 20, 26, 0.45);
+    }
+    .stage {
+      border: 1px solid var(--line);
+      background: #07141a;
+      padding: 0.4rem;
+    }
+    .stage svg { width: 100%; height: auto; display: block; }
+    @media (max-width: 800px) {
+      .sample { grid-template-columns: 1fr; }
+    }
+    .method-figure figcaption {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-top: 0.65rem;
+      line-height: 1.45;
+      max-width: 78ch;
+    }
+    ul { color: var(--muted); line-height: 1.5; padding-left: 1.1rem; }
+    ul strong { color: var(--ink); }
+    code { color: var(--accent); }
+    footer { margin-top: 1.5rem; color: var(--muted); font-size: 0.88rem; }
+    @media (max-width: 560px) {
+      .wrap { padding-top: 2rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="tag">Midterm · Northeastern</div>
+    <p class="brand">PhiLLM</p>
+    <p class="takeaway">
+      Can a language model understand a simple physical step — by <strong style="color:var(--ink)">writing the next state</strong>,
+      or by <strong style="color:var(--ink)">carrying it in a hidden state</strong> a probe can read?
+      One dataset: train, validation, test. One comparison: Qwen3.5-2B before and after LoRA.
+      Then one Astra edit of Qwen3.5-0.8B.
+    </p>
+    <div class="status-pill">Test set · before LoRA 8% · after LoRA 38% · Astra 8% → 8%</div>
+    <p>
+      A point mass, a force, and one Euler step. The model reads the problem in words and answers with the next position and velocity.
+      We train a LoRA adapter on the training problems, pick the checkpoint on validation, and score exact match on the test set.
+    </p>
+    <div class="cta">
+      <a class="btn" href="https://huggingface.co/spaces/bishoygaloaa/phillm-demo">Live 2D demo</a>
+      <a class="btn ghost" href="https://github.com/bishoymoussa/Phil">GitHub</a>
+      <a class="btn ghost" href="https://huggingface.co/datasets/bishoygaloaa/phillm-data">Dataset</a>
+      <a class="btn ghost" href="https://huggingface.co/datasets/bishoygaloaa/phillm-results">Raw metrics</a>
+      <a class="btn ghost" href="astra-io.html">Astra input / output</a>
+    </div>
+
+    <div class="callouts" aria-label="Key numbers">
+      <div class="callout">
+        <div class="lbl">Test · before LoRA</div>
+        <div class="num bad">8%</div>
+        <div class="lbl">Qwen3.5-2B · n=50 · position error 13.5</div>
+      </div>
+      <div class="callout">
+        <div class="lbl">Test · after LoRA</div>
+        <div class="num">38%</div>
+        <div class="lbl">same model · position error 0.82</div>
+      </div>
+      <div class="callout">
+        <div class="lbl">Probe · momentum R²</div>
+        <div class="num">0.56</div>
+        <div class="lbl">was 0.19 before LoRA</div>
+      </div>
+      <div class="callout">
+        <div class="lbl">Astra on 0.8B</div>
+        <div class="num">8% → 8%</div>
+        <div class="lbl">test exact match unchanged</div>
+      </div>
+    </div>
+
+    <section id="question">
+      <h2>The question</h2>
+      <p>
+        Can the model understand the Euler step? We answer that twice.
+        First by the tokens it writes: the next position and velocity.
+        Then by a linear probe on a hidden state: can acceleration, next velocity, and momentum be read out?
+      </p>
+      <p>
+      Train is 50,000 problems. Validation is 1,000, and only used to choose the checkpoint.
+      Test is the score. The simulator, given the same problems, scores 100%.
+    </p>
+    </section>
+
+    <section id="sample">
+      <h2>One problem, as the model sees it</h2>
+      <p>
+        Two disks in a box. The text on the left is the training example. The picture is the same example, played by the simulator. Disks are 5 cm across and bounce elastically. Here they never meet.
+      </p>
+      <div class="sample">
+        <pre class="prompt">Here is a Newtonian point-mass scene.
+Time step Δt = 0.08 s. Predict the state after 16 steps.
+Object a has mass 1 kg, position [-1.15, 0.15] m,
+velocity [1.15, 0.35] m/s, and force [0, -0.55] N.
+Object b has mass 1400 g, position [0.95, -0.25] m,
+velocity [-0.55, 0.45] m/s, and force [0.25, 0] N.
+Walls at [-1.7, 1.7, -1.15, 1.15].
+Objects collide elastically when they meet.
+Return JSON with keys objects
+(list of {id, position, velocity}), using SI units.</pre>
+        <div class="stage" aria-label="Two disks moving in a box for 1.28 seconds">
+          <svg viewBox="0 0 680 460" role="img">
+            <rect x="8" y="8" width="664" height="444" fill="none" stroke="#d4a35c" stroke-width="2"/>
+            <circle r="18" fill="#e8f1f4">
+              <animate attributeName="cx" dur="4.2s" repeatCount="indefinite"
+                values="110;128;147;165;184;202;220;239;257;276;294;312;331;349;368;386;404"/>
+              <animate attributeName="cy" dur="4.2s" repeatCount="indefinite"
+                values="200;194;190;185;182;179;177;176;175;175;176;177;179;182;186;190;195"/>
+            </circle>
+            <circle r="18" fill="#d4a35c">
+              <animate attributeName="cx" dur="4.2s" repeatCount="indefinite"
+                values="530;521;513;504;496;488;481;473;466;459;452;446;439;433;428;422;417"/>
+              <animate attributeName="cy" dur="4.2s" repeatCount="indefinite"
+                values="280;273;266;258;251;244;237;230;222;215;208;201;194;186;179;172;165"/>
+            </circle>
+            <text x="24" y="36" fill="#9db4bd" font-size="18" font-family="Source Sans 3, sans-serif">a light · b gold · 0 → 1.28 s</text>
+          </svg>
+        </div>
+      </div>
+      <p class="note">
+        The simulator’s answer, the gold label:
+        <code>a</code> ends at position [0.322, 0.176] m, velocity [1.15, −0.354] m/s.
+        <code>b</code> ends at [0.383, 0.326] m, velocity [−0.321, 0.45] m/s.
+      </p>
+    </section>
+
+    <section id="exact">
+      <h2>What “exact” means</h2>
+      <p>
+        We read the first JSON object in the model’s reply. It must name the same objects as the gold answer.
+        Then every position and every velocity number has to be close: within 5% of the gold value, or within 0.001 when the gold value is near zero.
+        One number outside that window makes the whole answer wrong. The 8% and 38% are the share of test problems that pass this check.
+        Position error is separate: the average distance, in meters, between the predicted coordinates and the gold ones.
+      </p>
+      <p>
+        On the scene above, gold <em>x</em> for <code>a</code> is 0.322 m.
+        A reply of 0.330 m is 2.5% off, so that number counts.
+        A reply of 0.400 m is 24% off, so the whole answer is wrong.
+      </p>
+    </section>
+
+    <section id="qualitative">
+      <h2>One right, one wrong</h2>
+      <p>Both are from Qwen3.5-2B after LoRA, on the test set. The disk is the simulator. The gold mark is where it should stop. The model’s mark is what it wrote.</p>
+      <div class="sample">
+        <article>
+          <h3 style="font-family:Fraunces,serif;font-weight:500;color:var(--good)">Right</h3>
+          <pre class="prompt">Time step Δt = 0.2 s. Predict the state after 1 step.
+Object o0 has mass 6.533 kg, position 2.441 m,
+velocity 2.159 m/s, and constant force 11.93 N.</pre>
+          <div class="stage" aria-label="A mass sliding from 2.44 m to 2.87 m">
+            <svg viewBox="0 0 520 92">
+              <line x1="36" y1="46" x2="484" y2="46" stroke="#9db4bd" stroke-width="2"/>
+              <circle cy="46" r="14" fill="#e8f1f4">
+                <animate attributeName="cx" dur="2.4s" repeatCount="indefinite" values="158;369;369"/>
+              </circle>
+              <circle cx="369" cy="46" r="6" fill="none" stroke="#5cb87a" stroke-width="2"/>
+              <text x="36" y="22" fill="#9db4bd" font-size="14" font-family="Source Sans 3, sans-serif">start 2.44 m</text>
+              <text x="300" y="22" fill="#5cb87a" font-size="14" font-family="Source Sans 3, sans-serif">gold and model 2.87 m</text>
+            </svg>
+          </div>
+          <p class="note">Gold velocity 2.524 m/s. The model wrote 2.519 m/s. Both numbers are inside 5%, so this counts as exact.</p>
+        </article>
+        <article>
+          <h3 style="font-family:Fraunces,serif;font-weight:500;color:var(--bad)">Wrong</h3>
+          <pre class="prompt">Time step Δt = 0.1 s. Predict the state after 3 steps.
+Object o0 has mass 1.194 kg, position −0.1574 m,
+velocity −770.3 cm/s, and constant force 12.31 N.</pre>
+          <div class="stage" aria-label="A mass moving left. The model stops too far.">
+            <svg viewBox="0 0 520 92">
+              <line x1="36" y1="46" x2="484" y2="46" stroke="#9db4bd" stroke-width="2"/>
+              <circle cy="46" r="14" fill="#e8f1f4">
+                <animate attributeName="cx" dur="2.8s" repeatCount="indefinite" values="445;339;232;169;169"/>
+              </circle>
+              <circle cx="169" cy="46" r="6" fill="none" stroke="#5cb87a" stroke-width="2"/>
+              <circle cx="67" cy="46" r="6" fill="#d45c7a"/>
+              <text x="36" y="22" fill="#d45c7a" font-size="14" font-family="Source Sans 3, sans-serif">model −2.90 m</text>
+              <text x="150" y="78" fill="#5cb87a" font-size="14" font-family="Source Sans 3, sans-serif">gold −2.16 m</text>
+              <text x="400" y="78" fill="#9db4bd" font-size="14" font-family="Source Sans 3, sans-serif">start</text>
+            </svg>
+          </div>
+          <p class="note">The prompt gives velocity in cm/s. Gold is −2.16 m and −4.61 m/s. The model wrote −2.90 m, which is 34% off, so the answer is wrong.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="results">
+      <h2>Test set</h2>
+      <table class="results">
+        <thead>
+          <tr>
+            <th>System</th>
+            <th>Test exact</th>
+            <th>Position error</th>
+            <th>n</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Simulator</td>
+            <td class="num">100%</td>
+            <td class="num">0</td>
+            <td class="num">2000</td>
+          </tr>
+          <tr>
+            <td>Qwen3.5-2B before LoRA</td>
+            <td class="num">8%</td>
+            <td class="num">13.5</td>
+            <td class="num">50</td>
+          </tr>
+          <tr>
+            <td>Qwen3.5-2B after LoRA</td>
+            <td class="num">38%</td>
+            <td class="num">0.82</td>
+            <td class="num">50</td>
+          </tr>
+          <tr>
+            <td>Qwen3.5-0.8B before Astra</td>
+            <td class="num">8%</td>
+            <td class="num">20.0</td>
+            <td class="num">50</td>
+          </tr>
+          <tr>
+            <td>Qwen3.5-0.8B after Astra</td>
+            <td class="num">8%</td>
+            <td class="num">20.0</td>
+            <td class="num">50</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="note">
+        After LoRA, a probe reads momentum at R² <strong style="color:var(--ink)">0.56</strong> (was 0.19) and next-step velocity at <strong style="color:var(--ink)">0.51</strong> (was 0.23).
+        Astra’s first edit scaled whole columns, and the kernel refused it. Shown the example above, it tried again and the kernel accepted a smaller edit: 256 entries in each of layers 8–15. All 50 test answers are still identical to the unedited model, so the score stays 8% and the position error stays 20.0.
+        <a href="astra-io.html">Input and output</a>.
+      </p>
+    </section>
+
+    <details id="archive">
+      <summary style="cursor:pointer;color:var(--muted);margin:1.5rem 0 0.6rem;">Earlier runs, not in the midterm talk</summary>
+
+      <h3 style="font-family:Fraunces,serif;font-weight:500;font-size:1.1rem;margin:1.2rem 0 0.2rem;">Size × method</h3>
+      <table class="results">
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>Method</th>
+            <th>ID acc</th>
+            <th>ID Pos MAE</th>
+            <th>OOD acc</th>
+            <th>n</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>—</td>
+            <td>Oracle sim</td>
+            <td class="num">100%</td>
+            <td class="num">0.00</td>
+            <td class="num">100%</td>
+            <td class="num">2000</td>
+            <td class="muted">ceiling</td>
+          </tr>
+          <tr>
+            <td>Qwen3.5-0.8B</td>
+            <td>Zero-shot</td>
+            <td class="num">6.7%</td>
+            <td class="num">14.6</td>
+            <td class="muted">—</td>
+            <td class="num">30</td>
+            <td class="muted">Journey</td>
+          </tr>
+          <tr>
+            <td>Qwen3.5-2B</td>
+            <td>Zero-shot</td>
+            <td class="num">8%</td>
+            <td class="num">13.5</td>
+            <td class="num">0%</td>
+            <td class="num">50</td>
+            <td class="muted">all 4 OOD axes</td>
+          </tr>
+          <tr>
+            <td>Qwen3.5-2B</td>
+            <td>LoRA SFT</td>
+            <td class="num">38%</td>
+            <td class="num">0.82</td>
+            <td class="num">0%</td>
+            <td class="num">50</td>
+            <td class="muted">best ID so far · OOD MAE↓</td>
+          </tr>
+          <tr>
+            <td>Qwen3.5-2B</td>
+            <td>Probe-guided</td>
+            <td class="num">22%</td>
+            <td class="num">1.06</td>
+            <td class="num">0%</td>
+            <td class="num">50</td>
+            <td class="muted">init-from-LoRA · &lt; SFT</td>
+          </tr>
+          <tr>
+            <td>Qwen3.5-2B</td>
+            <td>Selective θ</td>
+            <td class="num">16%</td>
+            <td class="muted">~1.2</td>
+            <td class="muted">—</td>
+            <td class="num">50</td>
+            <td class="muted">call_rate≈0 · p_sim≪θ</td>
+          </tr>
+          <tr>
+            <td>Qwen3.5-2B</td>
+            <td>Linear head</td>
+            <td class="num">0–2%</td>
+            <td class="num">0.71–1.53</td>
+            <td class="num">0%</td>
+            <td class="num">50</td>
+            <td class="muted">frozen LLM control</td>
+          </tr>
+          <tr>
+            <td>Qwen3.5-0.8B down_proj</td>
+            <td>Astra kernel edit</td>
+            <td class="num">8%</td>
+            <td class="num">20.01</td>
+            <td class="num">0%</td>
+            <td class="num">50</td>
+            <td class="muted">same as unedited ID (4/50, T1 0/32, vel MAE 153.04) · ood_mag 0/50, pos/vel MAE 32.02/789.82 vs 31.99/812.38 · 24 tensors × 36 columns, 884,736 entries, max |Δ| 0.0027 · not an improved physics model · does not replace 4B LoRA 42%/0% · <a href="https://huggingface.co/datasets/bishoygaloaa/phillm-results/tree/main/preds">metrics</a> · <a href="astra-io.html">input/output</a></td>
+          </tr>
+          <tr>
+            <td>Qwen3.5-4B</td>
+            <td>Zero-shot</td>
+            <td class="num">0%</td>
+            <td class="num">1.99</td>
+            <td class="num">0%</td>
+            <td class="num">30</td>
+            <td class="muted">ID Journey · OOD mag/obj Explorer</td>
+          </tr>
+          <tr>
+            <td>Qwen3.5-4B</td>
+            <td>LoRA SFT</td>
+            <td class="num">42%</td>
+            <td class="num">0.77</td>
+            <td class="num">0%</td>
+            <td class="num">50</td>
+            <td class="muted">beats 2B LoRA 38% · OOD exact 0%</td>
+          </tr>
+          <tr>
+            <td>FREIA module (not Qwen)</td>
+            <td>closed-form tensors</td>
+            <td class="num">64%</td>
+            <td class="num">~0</td>
+            <td class="num">100% mag</td>
+            <td class="num">50</td>
+            <td class="muted">oracle-style upper bound · Qwen weights unchanged · T1 32/32 exact · ood_mag MAE ~0 · shuffled tensors 0% · T2/T3 unanswered · <a href="https://huggingface.co/bishoygaloaa/phillm-freia">weights</a></td>
+          </tr>
+          <tr>
+            <td>Qwen3.5-9B</td>
+            <td>Zero-shot</td>
+            <td class="num">10%</td>
+            <td class="num">11.4</td>
+            <td class="num">0%</td>
+            <td class="num">50</td>
+            <td class="muted">A100 ID · OOD mag H100 n=20</td>
+          </tr>
+          <tr>
+            <td>Qwen3.5-9B</td>
+            <td>LoRA SFT</td>
+            <td class="num">24%</td>
+            <td class="num">0.83</td>
+            <td class="num">0%</td>
+            <td class="num">50</td>
+            <td class="muted">Explorer · OOD mag/hor/obj 0% (MAE 6.7) · &lt; 2B LoRA 38%</td>
+          </tr>
+          <tr>
+            <td>Qwen3.5-27B</td>
+            <td>Zero-shot</td>
+            <td class="num">3.3%</td>
+            <td class="num">5.21</td>
+            <td class="muted">—</td>
+            <td class="num">30</td>
+            <td class="muted">H200</td>
+          </tr>
+          <tr>
+            <td>Qwen3.5-27B</td>
+            <td>LoRA SFT</td>
+            <td class="num">20%</td>
+            <td class="num">1.66</td>
+            <td class="num">0%</td>
+            <td class="num">30</td>
+            <td class="muted">H200 · OOD mag MAE 8.13 · HF 27b-lora</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="note">
+        Takeaway: <strong style="color:var(--ink)">2B LoRA 38%</strong> still beats 9B/27B LoRA (24%/20%); <strong style="color:var(--ink)">4B LoRA 42%</strong> is best among language-model runs. ZS peaks at 9B (10%). OOD exact stays <strong style="color:var(--ink)">0%</strong> for ZS / LoRA / probe-guided on mag·hor·obj·col.
+        FREIA is a weight-encoded Newtonian law module (closed-form tensors, shuffle control → 0%). It is an oracle-style upper bound (100% exact ID T1, 32/32; 100% ood_mag, n=50; mixed-slice ID 64% because T2/T3 are unanswered) that shows the equations can live in weights. It does not change Qwen and does not replace the LoRA 42% ID / 0% OOD language-model result.
+        Astra scaled 36 columns on each of 24 MLP down projections of Qwen3.5-0.8B; ID stayed 8% (4/50, MAE 20.01/153.04) and ood_mag stayed 0/50 (MAE 32.02/789.82 versus unedited 31.99/812.38), so this is not an improved physics model and it does not replace 4B LoRA at 42% ID / 0% OOD.
+        LoRA still cuts Pos MAE ~4–9× vs zeroshot. Probes: derived R² momentum <strong style="color:var(--ink)">0.19→0.56</strong>,
+        v<sub>k</sub> <strong style="color:var(--ink)">0.23→0.51</strong>. Selective SFT did not learn usable &lt;sim&gt; calling overnight.
+      </p>
+    </details>
+
+    <section id="vignette">
+      <h2>One problem, three answers</h2>
+      <p class="note">One test problem, <code>T1_c93a1731ee56d3d3</code>, answered by Qwen3.5-2B before LoRA.</p>
+      <div class="vignette">
+        <h3>Prompt (abridged)</h3>
+        <pre>Δt = 0.1 s. Predict the state after 3 steps.
+Object o0: mass 1.194 kg, position −0.1574 m,
+velocity −770.3 cm/s, force 12.31 N.
+Return JSON {objects:[{id, position, velocity}]} in SI units.</pre>
+        <h3>Gold (oracle)</h3>
+        <pre>position ≈ [−2.159] m · velocity ≈ [−4.612] m/s</pre>
+        <h3>Model (zeroshot)</h3>
+        <pre>position = −0.1574 · velocity = −77.03
+(kept the initial position; treated cm/s as if already m/s-ish — wrong scale &amp; no Euler step)</pre>
+        <div class="verdict">✗ Incorrect — unit slip + no dynamics → counted wrong under exact match / MAE.</div>
+      </div>
+    </section>
+
+    <section id="methods">
+      <h2>Methods</h2>
+      <figure class="method-figure">
+        <img src="figures/method.svg" alt="Simulator problems go to Qwen. One path writes the next state. One path is a linear probe on a hidden state." width="1000" height="420" />
+        <figcaption>
+          <strong style="color:var(--ink)">Figure 1.</strong>
+          The simulator writes the problems. Qwen reads them.
+          One path is the next state it generates. The other is a linear probe on a hidden state.
+        </figcaption>
+      </figure>
+      <p>
+        Train 50,000 · validation 1,000 · test 2,000. LoRA is fit on train and chosen on validation.
+        The test score is exact match of the written next state. The probe score is R² on momentum and next-step velocity.
+        Astra is a separate edit of Qwen3.5-0.8B, scored on the same kind of test problem.
+      </p>
+    </section>
+
+    <section id="hypotheses">
+      <h2>What we ask</h2>
+      <ul>
+        <li><strong>Written answer:</strong> does the model predict the next position and velocity?</li>
+        <li><strong>Hidden state:</strong> can a linear probe read acceleration, next velocity, and momentum?</li>
+        <li><strong>Astra:</strong> if a model edits the weights directly, does the test score move?</li>
+      </ul>
+    </section>
+
+    <section id="gallery">
+      <h2>Simulator rollouts</h2>
+      <p>Exact Newtonian trajectories — the “figure” half of the paper. Numbers above are the claim; these are the world.</p>
+      <div class="gif-row">
+        <figure>
+          <img src="gifs/id_simple.gif" alt="Simple ID 1D rollout" />
+          <figcaption>Simple 1D motion</figcaption>
+        </figure>
+        <figure>
+          <img src="gifs/id_test.gif" alt="ID test vignette trajectory" />
+          <figcaption>A test-problem trajectory</figcaption>
+        </figure>
+        <figure>
+          <img src="gifs/ood_mag.gif" alt="OOD magnitude rollout" />
+          <figcaption>A larger force</figcaption>
+        </figure>
+        <figure>
+          <img src="gifs/inspect_collision.gif" alt="Collision inspect rollout" />
+          <figcaption>Inspect · elastic collision</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <footer>
+      Bishoy Galoaa · Jonathan Sullivan · Yunhua Luo · 2026
+      · Metrics snapshot refreshed from Journey preds ·
+      <a href="https://bishoymoussa.github.io/Phil/" style="color:var(--accent)">bishoymoussa.github.io/Phil</a>
+    </footer>
+  </div>
+</body>
+</html>
